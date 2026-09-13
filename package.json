@@ -1,0 +1,17 @@
+{
+  "name": "kiosco-el-periquete",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check-syntax.mjs",
+    "test": "node --test tests/api-config.test.js tests/kiosco-mapping.test.js tests/supabase-target.test.js tests/supabase-auth-cutover.test.js",
+    "firestore:export": "node scripts/export-firestore.mjs",
+    "firestore:import": "node scripts/import-firestore-to-supabase.mjs",
+    "firestore:rollback": "node scripts/rollback-to-firestore.mjs",
+    "firebase:claims": "node scripts/set-firebase-claims.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.116.0",
+    "firebase-admin": "14.4.0"
+  }
+}

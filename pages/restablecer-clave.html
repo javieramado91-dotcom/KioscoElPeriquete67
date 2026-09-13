@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Periquete · Nueva contraseña</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2.116.0"
+    }
+  }
+  </script>
+</head>
+<body class="login-page">
+  <main class="login-wrap">
+    <section class="login-card">
+      <div class="login-brand">
+        <img src="../assets/logo.png" alt="Kiosco Periquete" class="login-logo" />
+        <h1>Nueva contraseña</h1>
+        <p class="muted">Elegí una clave de al menos 6 caracteres.</p>
+      </div>
+      <form id="resetForm" novalidate>
+        <div class="form-row">
+          <label for="password">Contraseña nueva</label>
+          <input type="password" id="password" autocomplete="new-password" minlength="6" required />
+        </div>
+        <div class="form-row">
+          <label for="passwordConfirm">Repetir contraseña</label>
+          <input type="password" id="passwordConfirm" autocomplete="new-password" minlength="6" required />
+        </div>
+        <div id="resetError" class="message message-error"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="btnSavePassword">
+          Guardar contraseña
+        </button>
+      </form>
+      <p class="login-foot"><a href="../index.html">Volver al inicio de sesión</a></p>
+    </section>
+  </main>
+  <script type="module" src="../js/restablecer-clave.js"></script>
+</body>
+</html>

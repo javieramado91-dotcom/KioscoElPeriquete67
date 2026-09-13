@@ -412,7 +412,7 @@ const TOTAL = PASOS.length;
         rubro: datos.rubro,
         tiene_vencimiento: datos.tieneVenc,
         fecha_vencimiento: datos.fecha,
-        uid: user.uid,
+        uid: user.id,
       });
       cerrarWizard();
       altaMsg.className = "message message-success";

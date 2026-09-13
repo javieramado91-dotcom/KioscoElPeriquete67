@@ -9,9 +9,18 @@ desktop.ini
 
 # Dependencias (por si en el futuro se usa Node)
 node_modules/
+.env
+.env.*
+!.env.example
+backups/
+*.firestore-export.json
+firebase-service-account*.json
+supabase/.temp/
 
 # Logs
 *.log
 
 # Config local del asistente
 .claude/
+.vercel
+.env*

@@ -10,14 +10,11 @@
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/components.css" />
 
-  <!-- Mapa de imports: permite usar "firebase/app" en los módulos JS.
-       Si cambia la versión del SDK, se cambia solo acá. -->
+  <!-- Versión fijada de Supabase JS para autenticación y datos. -->
   <script type="importmap">
   {
     "imports": {
-      "firebase/app": "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js",
-      "firebase/auth": "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js",
-      "firebase/firestore": "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"
+      "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2.116.0"
     }
   }
   </script>
@@ -44,9 +41,13 @@
         </div>
 
         <div id="loginError" class="message message-error"></div>
+        <div id="loginSuccess" class="message message-success"></div>
 
         <button type="submit" class="btn btn-primary btn-block" id="btnLogin">
           Ingresar
+        </button>
+        <button type="button" class="btn btn-ghost btn-block" id="btnResetPassword">
+          Olvidé mi contraseña
         </button>
       </form>
 

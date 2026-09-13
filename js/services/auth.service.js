@@ -1,32 +1,27 @@
 // =============================================================
 //  SERVICIO DE AUTENTICACIÓN
 // -------------------------------------------------------------
-//  Encapsula TODA la lógica de Firebase Authentication.
-//  Las pantallas nunca llaman a Firebase Auth directamente:
-//  siempre pasan por estas funciones. Así, si mañana cambia
-//  el proveedor de auth, solo se toca este archivo.
+//  Encapsula TODA la lógica de Supabase Authentication.
+//  Las pantallas nunca llaman al proveedor directamente.
 // =============================================================
 
-import {
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged,
-} from "firebase/auth";
-import { auth } from "../firebase/firebase-config.js";
+import { supabase } from "../supabase/supabase-config.js";
 
 /**
  * Inicia sesión con email y contraseña.
- * @returns {Promise<import("firebase/auth").UserCredential>}
  */
-export function login(email, password) {
-  return signInWithEmailAndPassword(auth, email, password);
+export async function login(email, password) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return data;
 }
 
 /**
  * Cierra la sesión actual.
  */
-export function logout() {
-  return signOut(auth);
+export async function logout() {
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (error) throw error;
 }
 
 /**
@@ -35,37 +30,55 @@ export function logout() {
  * `user` es `null` cuando no hay sesión.
  */
 export function observeAuth(callback) {
-  return onAuthStateChanged(auth, callback);
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    queueMicrotask(() => callback(session?.user ?? null));
+  });
+  return () => data.subscription.unsubscribe();
 }
 
 /**
  * Devuelve el usuario actualmente autenticado (o null).
  */
-export function getCurrentUser() {
-  return auth.currentUser;
+export async function getCurrentUser() {
+  const { data, error } = await supabase.auth.getUser();
+  if (error) return null;
+  return data.user ?? null;
 }
 
 /**
- * Devuelve un token vigente para autenticar llamadas a nuestras funciones
- * privadas de Vercel. Nunca se guarda: Firebase lo renueva cuando hace falta.
+ * Devuelve el access token vigente para llamadas privadas.
  */
 export async function obtenerTokenActual() {
-  const user = auth.currentUser;
-  if (!user) throw new Error("Tu sesion vencio. Volve a ingresar.");
-  return user.getIdToken();
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session?.access_token) {
+    throw new Error("Tu sesión venció. Volvé a ingresar.");
+  }
+  return data.session.access_token;
 }
 
 /**
- * Traduce los códigos de error de Firebase a mensajes en español.
+ * Envía el enlace oficial de Supabase para elegir una contraseña nueva.
  */
-export function traducirErrorAuth(code) {
+export async function enviarRecuperacion(email, redirectTo) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) throw error;
+}
+
+export async function actualizarClave(password) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
+/** Traduce los códigos de Supabase Auth a mensajes en español. */
+export function traducirErrorAuth(error) {
+  const code = typeof error === "string" ? error : error?.code;
   const mensajes = {
-    "auth/invalid-email": "El correo no tiene un formato válido.",
-    "auth/user-disabled": "Este usuario fue deshabilitado.",
-    "auth/user-not-found": "No existe una cuenta con ese correo.",
-    "auth/wrong-password": "La contraseña es incorrecta.",
-    "auth/invalid-credential": "Correo o contraseña incorrectos.",
-    "auth/too-many-requests": "Demasiados intentos. Probá más tarde.",
+    invalid_credentials: "Correo o contraseña incorrectos.",
+    email_not_confirmed: "Primero tenés que confirmar tu correo electrónico.",
+    over_request_rate_limit: "Demasiados intentos. Esperá unos minutos.",
+    request_timeout: "La conexión demoró demasiado. Intentá nuevamente.",
+    same_password: "La contraseña nueva debe ser diferente de la actual.",
+    weak_password: "La contraseña debe tener al menos 6 caracteres.",
   };
   return mensajes[code] || "Ocurrió un error al iniciar sesión.";
 }

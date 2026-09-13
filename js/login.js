@@ -6,31 +6,78 @@
 //  inicio sin pedirle credenciales de nuevo.
 // =============================================================
 
-import { login, observeAuth, traducirErrorAuth } from "./services/auth.service.js";
+import {
+  enviarRecuperacion,
+  getCurrentUser,
+  login,
+  traducirErrorAuth,
+} from "./services/auth.service.js";
 
 const form = document.getElementById("loginForm");
 const emailInput = document.getElementById("email");
 const passInput = document.getElementById("password");
 const errorBox = document.getElementById("loginError");
+const successBox = document.getElementById("loginSuccess");
 const btn = document.getElementById("btnLogin");
+const resetBtn = document.getElementById("btnResetPassword");
+let redireccionando = false;
 
-// Si ya hay sesión iniciada, saltamos directo al panel.
-observeAuth((user) => {
-  if (user) window.location.replace("pages/inicio.html");
-});
+function irAlInicio() {
+  if (redireccionando) return;
+  redireccionando = true;
+  window.location.replace("pages/inicio.html");
+}
+
+const avisoAcceso = sessionStorage.getItem("loginNotice");
+if (avisoAcceso) {
+  errorBox.textContent = avisoAcceso;
+  sessionStorage.removeItem("loginNotice");
+}
+const avisoExito = sessionStorage.getItem("loginSuccess");
+if (avisoExito) {
+  successBox.textContent = avisoExito;
+  sessionStorage.removeItem("loginSuccess");
+}
+
+if (await getCurrentUser()) irAlInicio();
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   errorBox.textContent = "";
+  successBox.textContent = "";
   btn.disabled = true;
   btn.textContent = "Ingresando...";
 
   try {
     await login(emailInput.value.trim(), passInput.value);
-    // El observeAuth de arriba se encarga de la redirección.
+    irAlInicio();
   } catch (err) {
-    errorBox.textContent = traducirErrorAuth(err.code);
+    errorBox.textContent = traducirErrorAuth(err);
     btn.disabled = false;
     btn.textContent = "Ingresar";
+  }
+});
+
+resetBtn.addEventListener("click", async () => {
+  const email = emailInput.value.trim();
+  errorBox.textContent = "";
+  successBox.textContent = "";
+  if (!email || !emailInput.checkValidity()) {
+    errorBox.textContent = "Escribí un correo electrónico válido para recuperar el acceso.";
+    emailInput.focus();
+    return;
+  }
+
+  resetBtn.disabled = true;
+  resetBtn.textContent = "Enviando...";
+  try {
+    const redirectTo = new URL("pages/restablecer-clave.html", `${window.location.origin}/`).href;
+    await enviarRecuperacion(email, redirectTo);
+    successBox.textContent = "Te enviamos un enlace para crear una contraseña nueva. Revisá también Spam.";
+  } catch (err) {
+    errorBox.textContent = traducirErrorAuth(err);
+  } finally {
+    resetBtn.disabled = false;
+    resetBtn.textContent = "Olvidé mi contraseña";
   }
 });

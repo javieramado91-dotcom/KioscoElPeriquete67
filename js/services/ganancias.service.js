@@ -1,76 +1,52 @@
-// =============================================================
-//  SERVICIO DE GANANCIAS
-// -------------------------------------------------------------
-//  CRUD de la colección `ganancias`.
-//
-//  DECISIÓN DE DISEÑO IMPORTANTE:
-//  El ID de cada documento es la propia fecha ("YYYY-MM-DD").
-//  Esto hace que sea IMPOSIBLE cargar dos ganancias para el
-//  mismo día (la unicidad la garantiza la base de datos, no
-//  solo el código), cumpliendo el requisito de "no duplicar".
-// =============================================================
+// CRUD de ganancias diarias en kiosco.ganancias.
 
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  setDoc,
-  deleteDoc,
-  query,
-  orderBy,
-  serverTimestamp,
-} from "firebase/firestore";
-import { db } from "../firebase/firebase-config.js";
+import { supabase } from "../supabase/supabase-config.js";
+import { exigirFila, resultadoSupabase } from "./supabase-result.js";
 
-const COLECCION = "ganancias";
+const TABLA = "ganancias";
+const COLUMNAS = "id,fecha,monto,observacion,creado_por,fecha_creacion";
 
-/**
- * Indica si ya existe una ganancia cargada para esa fecha.
- */
 export async function existeGanancia(fecha) {
-  const snap = await getDoc(doc(db, COLECCION, fecha));
-  return snap.exists();
+  const fila = await resultadoSupabase(
+    supabase.from(TABLA).select("id").eq("fecha", fecha).limit(1).maybeSingle(),
+  );
+  return Boolean(fila);
 }
 
-/**
- * Registra una nueva ganancia diaria.
- * Lanza un Error si ya existe un registro para esa fecha.
- *
- * @param {object} datos
- * @param {string} datos.fecha        "YYYY-MM-DD"
- * @param {number} datos.monto        Monto total del día
- * @param {string} datos.observacion  Texto opcional
- * @param {string} datos.uid          uid del usuario que carga
- */
 export async function registrarGanancia({ fecha, monto, observacion, uid }) {
-  if (await existeGanancia(fecha)) {
-    throw new Error(`Ya existe una ganancia registrada para el ${fecha}.`);
+  // La PK del documento original y el índice UNIQUE de fecha evitan que dos
+  // cargas simultáneas se pisen como podía ocurrir con check-then-set en Firestore.
+  try {
+    return await resultadoSupabase(
+      supabase
+        .from(TABLA)
+        .insert({
+          id: fecha,
+          fecha,
+          monto: Number(monto),
+          observacion: observacion?.trim() || "",
+          creado_por: uid,
+        })
+        .select(COLUMNAS)
+        .single(),
+    );
+  } catch (error) {
+    if (error?.code === "23505") {
+      throw new Error("Ya existe una ganancia registrada para el " + fecha + ".");
+    }
+    throw error;
   }
-
-  const ref = doc(db, COLECCION, fecha);
-  await setDoc(ref, {
-    fecha,
-    monto: Number(monto),
-    observacion: observacion?.trim() || "",
-    creado_por: uid,
-    fecha_creacion: serverTimestamp(),
-  });
 }
 
-/**
- * Devuelve todas las ganancias ordenadas por fecha descendente.
- * @returns {Promise<Array>}
- */
 export async function listarGanancias() {
-  const q = query(collection(db, COLECCION), orderBy("fecha", "desc"));
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return resultadoSupabase(
+    supabase.from(TABLA).select(COLUMNAS).order("fecha", { ascending: false }),
+  );
 }
 
-/**
- * Elimina una ganancia por su fecha (solo admin, según las reglas).
- */
-export function eliminarGanancia(fecha) {
-  return deleteDoc(doc(db, COLECCION, fecha));
+export async function eliminarGanancia(fecha) {
+  const fila = await resultadoSupabase(
+    supabase.from(TABLA).delete().eq("fecha", fecha).select("id").maybeSingle(),
+  );
+  return exigirFila(fila);
 }

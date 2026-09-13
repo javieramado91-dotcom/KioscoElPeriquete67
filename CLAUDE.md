@@ -2,7 +2,12 @@
 
 > **Leé esto primero al empezar cada sesión.** Resume qué es el proyecto, cómo está
 > hecho, cómo se publica y todo lo construido hasta hoy.
-> **Última actualización: 2026-06-27.**
+> **Última actualización: 2026-09-13.**
+
+> **Migración terminada:** consultar `MIGRACION_FIREBASE_SUPABASE.md`.
+> Producción usa Supabase tanto para Authentication como para los datos del
+> schema `kiosco`. El frontend no carga Firebase. Los archivos de Firebase y sus
+> scripts se conservan únicamente como referencia histórica y rollback.
 
 ---
 
@@ -19,9 +24,12 @@ Por eso todo tiene que ser **simple, intuitivo, en español rioplatense, mobile-
 ## 2. Stack y arquitectura
 
 - **HTML + CSS + JavaScript puro** (ES Modules vía `importmap`, **sin frameworks, sin build step**).
-- **Firebase**: Authentication (Email/Password) + Firestore. SDK v10 modular por CDN.
-- **Sitio 100% estático** servido por Vercel. **Ya NO hay funciones serverless** (`api/` quedó vacío; se eliminó toda la IA).
-- **Sin Node local instalado** en la PC de Javier (no se pueden correr scripts node localmente).
+- **Supabase Auth**: correo/contraseña, sesión persistente y recuperación de clave.
+- **Datos de negocio:** Supabase PostgreSQL, schema `kiosco`, SDK JS v2.
+- **Sitio estático** servido por Vercel, con `/api/config` para entregar solo la
+  URL y publishable key públicas de Supabase.
+- Hay scripts Node locales para chequeos y migración de datos; las credenciales
+  administrativas nunca van al frontend ni a Vercel.
 
 ### Despliegue (importante)
 - **GitHub:** `https://github.com/javieramado91-dotcom/KioscoElPeriquete67` (rama `main`).
@@ -33,14 +41,12 @@ Por eso todo tiene que ser **simple, intuitivo, en español rioplatense, mobile-
   se confirma con las herramientas MCP de Vercel (`list_deployments`, estado `READY`).
 - IDs Vercel: project `prj_W3rEHfe41qqDjHmcxiMSbT32z5kg`, team `team_nkTMXZTZn6NIYlPjppLChYkp`.
 
-### Firebase
-- Proyecto: **`kioscoelperiquete67`** (plan **Spark / gratis**).
-- **Reglas de Firestore = SIMPLES**: cualquier usuario **autenticado** puede leer/escribir todo
-  (`allow read, write: if request.auth != null`). Se publicaron el **2026-06-22**.
-  → **Ventaja: agregar colecciones nuevas NO requiere tocar las reglas.**
-- Publicar reglas SOLO lo puede hacer Javier (es un cambio de seguridad; el asistente no lo hace).
-  Se hace en console.firebase.google.com → Firestore → Reglas → Publicar.
-- **Colecciones:** `usuarios`, `ganancias`, `productos`, `clientes`, `movimientos`, `notas`.
+### Supabase y respaldo heredado
+- Proyecto principal: **`uxdnedasfycjuopplrdh`**; Kiosco usa el schema `kiosco`.
+- La autenticación y el perfil activo de Javier están enlazados por UUID Supabase.
+- RLS exige sesión Supabase válida y perfil activo; las seis tablas mantienen RLS.
+- Firebase `kioscoelperiquete67` conserva el snapshot original, pero no participa
+  del login ni de la operación del sitio publicado.
 
 ## 3. Estructura de carpetas
 
@@ -49,17 +55,18 @@ index.html            -> login (entrada)
 pages/                -> inicio, ganancias, inventario, precios, vencimientos, estadisticas, cuentas
 js/                   -> un controlador por página (inventario.js, cuentas.js, etc.)
   components/         -> navbar.js (layout: sidebar PC + bottom-nav celular), scanner.js (código de barras)
-  services/           -> acceso a Firestore: productos, ganancias, usuarios, cuentas, catalogo (Open Food Facts)
+  services/           -> acceso a Supabase: auth, productos, ganancias, usuarios y cuentas
   utils/              -> format, guards (protección de páginas), rubros, vencimientos, html (escaparHTML anti-XSS)
-  firebase/           -> firebase-config.js (credenciales del proyecto)
+  supabase/           -> cliente Supabase para auth y schema kiosco
 css/                  -> variables (tokens), base (login), layout (sidebar/topbar/bottom-nav), components
 assets/               -> favicon.svg (gatito negro) + logo.png (logo real del negocio)
-firebase/firestore.rules -> reglas (versión simple); referencia, se publican a mano en la consola
+supabase/migrations/  -> schema, RLS y migraciones de autenticación
+firebase/             -> referencia histórica y rollback; no se carga en producción
 ```
 
 ## 4. Módulos hechos
 
-1. **Login** (`index.html` + `js/login.js`) — Firebase Auth.
+1. **Login** (`index.html` + `js/login.js`) — Supabase Auth, con recuperación de contraseña.
 2. **Inicio / Dashboard** (`inicio.js`) — bienvenida, **Avisos** de productos por vencer, grilla de módulos.
 3. **Ganancias** (`ganancias.js`) — carga diaria de lo que entró (1 doc por día, id = fecha).
 4. **Inventario** (`inventario.js`) — **alta tipo ASISTENTE (wizard) paso a paso**:

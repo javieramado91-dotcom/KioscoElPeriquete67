@@ -39,6 +39,10 @@ function msAt(m) {
   const t = m.fecha_creacion;
   if (t && typeof t.toMillis === "function") return t.toMillis();
   if (t && t.seconds) return t.seconds * 1000;
+  if (typeof t === "string") {
+    const parsed = Date.parse(t);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
   return 0;
 }
 // Link de WhatsApp (Argentina): deja el mensaje listo, el usuario lo envía.
@@ -390,7 +394,7 @@ function waLink(telefono, texto) {
           nombre: clNombre.value.trim(), telefono: clTelefono.value.trim(), notas: clNotas.value.trim(),
         });
       } else {
-        await agregarCliente({ nombre: clNombre.value, telefono: clTelefono.value, notas: clNotas.value, uid: user.uid });
+        await agregarCliente({ nombre: clNombre.value, telefono: clTelefono.value, notas: clNotas.value, uid: user.id });
       }
       const reabrir = editandoClienteId;
       cerrarCliente();
@@ -515,7 +519,7 @@ function waLink(telefono, texto) {
     if (!texto) { notaTexto.focus(); return; }
     btnNota.disabled = true;
     try {
-      await agregarNota({ cliente_id: clienteActualId, texto, uid: user.uid });
+      await agregarNota({ cliente_id: clienteActualId, texto, uid: user.id });
       notaTexto.value = "";
       await cargar();
       renderPizarra();
@@ -569,7 +573,7 @@ function waLink(telefono, texto) {
     try {
       await agregarMovimiento({
         cliente_id: clienteActualId, tipo: "pago", monto: s.saldo,
-        detalle: "Saldó la cuenta", fecha: hoyISO(), uid: user.uid,
+        detalle: "Saldó la cuenta", fecha: hoyISO(), uid: user.id,
       });
       await cargar();
       renderDetalle();
@@ -589,7 +593,7 @@ function waLink(telefono, texto) {
     try {
       await agregarMovimiento({
         cliente_id: clienteActualId, tipo: tipoMov, monto,
-        detalle: movDetalle.value, fecha: movFecha.value || hoyISO(), uid: user.uid,
+        detalle: movDetalle.value, fecha: movFecha.value || hoyISO(), uid: user.id,
       });
       ocultarMovForm();
       await cargar();

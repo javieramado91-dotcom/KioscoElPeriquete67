@@ -127,7 +127,7 @@ import { hoyISO, formatearMoneda, fechaFriendly, parsearMonto } from "./utils/fo
         fecha: fecha.value,
         monto: valor,
         observacion: observacion.value,
-        uid: user.uid,
+        uid: user.id,
       });
 
       // Mostramos la pantalla de éxito grande y clara.

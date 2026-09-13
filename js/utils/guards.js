@@ -7,7 +7,7 @@
 //  al login. Si hay sesión, entrega el usuario + su perfil.
 // =============================================================
 
-import { observeAuth } from "../services/auth.service.js";
+import { getCurrentUser, logout } from "../services/auth.service.js";
 import { obtenerPerfil } from "../services/usuarios.service.js";
 
 /**
@@ -18,16 +18,34 @@ import { obtenerPerfil } from "../services/usuarios.service.js";
  *
  * @param {string} rutaLogin Ruta relativa hacia el login.
  */
-export function protegerPagina(rutaLogin = "../index.html") {
-  return new Promise((resolve) => {
-    observeAuth(async (user) => {
-      if (!user) {
-        window.location.replace(rutaLogin);
-        return;
-      }
-      // Cargamos el perfil (rol, nombre) desde Firestore.
-      const perfil = await obtenerPerfil(user.uid);
-      resolve({ user, perfil });
-    });
-  });
+export async function protegerPagina(rutaLogin = "../index.html") {
+  const user = await getCurrentUser();
+  if (!user) {
+    window.location.replace(rutaLogin);
+    return new Promise(() => {});
+  }
+
+  let perfil;
+  try {
+    perfil = await obtenerPerfil(user.id);
+  } catch (error) {
+    console.error("No se pudo validar el acceso en Supabase.", error);
+    sessionStorage.setItem(
+      "loginNotice",
+      "No pudimos validar tu acceso. Volvé a ingresar; si continúa, avisá al administrador.",
+    );
+    await logout();
+    window.location.replace(rutaLogin);
+    return new Promise(() => {});
+  }
+  if (!perfil) {
+    sessionStorage.setItem(
+      "loginNotice",
+      "Tu usuario no tiene un perfil activo habilitado para este sistema.",
+    );
+    await logout();
+    window.location.replace(rutaLogin);
+    return new Promise(() => {});
+  }
+  return { user, perfil };
 }
