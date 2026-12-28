@@ -8,8 +8,8 @@
 
 import {
   enviarRecuperacion,
-  getCurrentUser,
   login,
+  obtenerSesionLocal,
   traducirErrorAuth,
 } from "./services/auth.service.js";
 
@@ -39,7 +39,8 @@ if (avisoExito) {
   sessionStorage.removeItem("loginSuccess");
 }
 
-if (await getCurrentUser()) irAlInicio();
+// Con una sesión guardada entra directo; el acceso se valida adentro.
+if (await obtenerSesionLocal().catch(() => null)) irAlInicio();
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();

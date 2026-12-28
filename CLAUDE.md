@@ -52,33 +52,49 @@ Por eso todo tiene que ser **simple, intuitivo, en español rioplatense, mobile-
 
 ```
 index.html            -> login (entrada)
-pages/                -> inicio, ganancias, inventario, precios, vencimientos, estadisticas, cuentas
-js/                   -> un controlador por página (inventario.js, cuentas.js, etc.)
-  components/         -> navbar.js (layout: sidebar PC + bottom-nav celular), scanner.js (código de barras)
-  services/           -> acceso a Supabase: auth, productos, ganancias, usuarios y cuentas
-  utils/              -> format, guards (protección de páginas), rubros, vencimientos, html (escaparHTML anti-XSS)
-  supabase/           -> cliente Supabase para auth y schema kiosco
-css/                  -> variables (tokens), base (login), layout (sidebar/topbar/bottom-nav), components
-assets/               -> favicon.svg (gatito negro) + logo.png (logo real del negocio)
+pages/                -> una página por sección; todas cargan js/app.js
+js/app.js             -> marco (encabezado, menú) y cambio de sección SIN recargar
+js/vistas/            -> una sección por archivo; exporta montar(ctx)
+js/nucleo/            -> sesion, datos (copia local + actualización), avisos (mensajes y
+                         confirmaciones), capa (ventanas y botón "atrás"), iconos
+js/components/        -> scanner (lector), alta-rapida (carga escaneando), producto (fila)
+js/services/          -> acceso a Supabase y al catálogo gratuito de códigos
+js/utils/             -> format, codigos, rubros, vencimientos, feriados, html (escaparHTML)
+js/vendor/            -> librerías de terceros en copia local (ver LEEME.md)
+js/supabase/          -> cliente Supabase para auth y schema kiosco
+css/estilos.css       -> todos los estilos; los colores son variables al principio
+assets/               -> logo.webp (el que se usa), logo.png (original), íconos y fuentes
 supabase/migrations/  -> schema, RLS y migraciones de autenticación
 firebase/             -> referencia histórica y rollback; no se carga en producción
 ```
 
+### Cómo funciona la app (renovación de dic/2026)
+- **No recarga entre secciones.** `app.js` reemplaza el contenido y cambia la dirección, así que
+  los enlaces viejos (`pages/precios.html`) y el botón atrás siguen andando.
+- **Muestra primero lo guardado.** `ctx.datos(clave, traer, pintar)` dibuja la última copia
+  (sessionStorage) y la actualiza por atrás. Después de guardar, pasar `true` como 4º parámetro.
+- **La sesión se abre sin esperar** al servidor y se valida por atrás. Quien protege los datos es
+  la RLS de Supabase, no la pantalla. Sin conexión no se cierra la sesión.
+- **Sin servidores de terceros** para el código: Supabase JS, Chart.js y el lector son copias locales.
+- Se renovó por partes: servicios, base y reglas quedaron iguales; cambió la capa de pantallas.
+
 ## 4. Módulos hechos
 
 1. **Login** (`index.html` + `js/login.js`) — Supabase Auth, con recuperación de contraseña.
-2. **Inicio / Dashboard** (`inicio.js`) — bienvenida, **Avisos** de productos por vencer, grilla de módulos.
-3. **Ganancias** (`ganancias.js`) — carga diaria de lo que entró (1 doc por día, id = fecha).
-4. **Inventario** (`inventario.js`) — **alta tipo ASISTENTE (wizard) paso a paso**:
-   código de barras → nombre → marca → detalle → rubro (botones) → precio → cantidad →
-   ¿tiene vencimiento? → guardar. Carga **100% manual** (sin IA). Lista con buscador, filtro por
-   rubro, edición y borrado. Además, **Cargar escaneando** (`components/alta-rapida.js`): escanear →
-   una sola pantalla con lo que falte → guardar → siguiente. Los datos se completan, cuando están,
-   desde bases públicas gratuitas por código (`services/catalogo.service.js`: Open Food / Beauty /
-   Products Facts). El precio lo pone siempre Javier.
-5. **Precios** (`precios.js`) — consulta escaneando, por texto o con lector USB (código + Enter);
-   muestra precio y stock. Si el código no está, se carga en el momento. `precios.html?escanear=1`
-   abre directo la cámara.
+2. **Inicio** — lo que entró hoy y en el mes, productos por vencer y accesos.
+3. **Ganancias** — carga diaria de lo que entró (1 registro por día, id = fecha).
+4. **Stock** (`inventario`) — dos formas de cargar: **escaneando** (`components/alta-rapida.js`:
+   escanear → una pantalla con lo que falte → guardar → siguiente) y **paso a paso** (asistente de
+   8 pasos). Los datos se completan, si están, desde bases públicas gratuitas por código
+   (Open Food / Beauty / Products Facts). El precio lo pone siempre Javier. Tocar un producto lo
+   edita; eliminar está adentro (solo admin).
+5. **Precios** — escaneando, por texto o con lector USB (código + Enter). Si el código no está, se
+   carga en el momento. El botón amarillo del medio abre directo la cámara, igual que
+   `precios.html?escanear=1`.
+6. **Vencimientos** — agrupa por estado y ordena por rubro, con filtro y resumen.
+7. **Estadísticas** — números, gráficos (Chart.js) y detalle de ganancias.
+8. **Cuentas Corrientes** — **fiado**: saldo por cliente, Fiar / Cobrar / Saldar / WhatsApp,
+   historial con saldo corriente y **pizarra** de anotaciones no monetarias.
 
 **Lector de códigos** (`components/scanner.js`): usa el lector propio de Chrome en Android y, en los
 demás, la copia local de `js/vendor/`. Exige dos lecturas iguales y dígito de control válido. Si la
@@ -86,16 +102,6 @@ cámara falla explica por qué y deja usar una foto o escribir el código. Los c
 `js/utils/codigos.js` (UPC y EAN con 0 adelante son el mismo).
 
 **Instalable:** `manifest.webmanifest` permite agregarlo a la pantalla de inicio del celular.
-6. **Vencimientos** (`vencimientos.js`) — agrupa por estado (vencido/semana/mes/en fecha/sin fecha)
-   y **ordena por rubro**, con filtro y resumen.
-7. **Estadísticas** (`estadisticas.js`) — Chart.js (barras/líneas de ganancias).
-8. **Cuentas Corrientes** (`cuentas.js` + `services/cuentas.service.js`) — **fiado**, módulo estrella:
-   - Clientes con avatar, saldo (debe/al día), última actividad. Filtros (Todos/Deben/Al día) y orden.
-   - Detalle: saldo grande, totales fiado/pagado, **acciones rápidas**: Fiar, Cobrar,
-     **Saldar** (paga todo de un toque), **WhatsApp** (recordatorio con el monto, `wa.me`).
-   - **Historial con saldo corriente**.
-   - **📌 Pizarra de novedades** por cliente: anotar cosas NO monetarias (botellas/envases que debe,
-     encargues). Notas que se marcan resueltas (tachado) o se borran. Badge "📌 N" en la tarjeta.
 
 ### Modelo de datos clave
 - **`productos`**: nombre, marca, detalle, precio, **cantidad** (stock, para futuro módulo de ventas),
@@ -109,25 +115,21 @@ cámara falla explica por qué y deja usar una foto o escribir el código. Los c
 
 ## 5. Diseño / marca
 
-- **Tema rojo y amarillo.** Tokens en `css/variables.css`: `--color-primary` rojo `#e02d2d`,
-  `--color-accent` amarillo `#ffc20e`, fondo cálido. Botones/encabezados rojos, chips/seleccionados amarillos.
-- **Logo real** en `assets/logo.png` (gatito negro "Kiosco Periquete", imagen redonda con esquinas negras
-  → se recorta en círculo por CSS: `.brand-img`, `.topbar-logo`, `.login-logo`). Reemplazó al 🛒.
-- **Favicon**: `assets/favicon.svg` (gatito negro con ojos amarillos). (Pendiente opcional: usar el logo redondo).
-- Los colores **semáforo de vencimientos** (rojo/naranja/amarillo/verde) se mantienen: comunican estado.
+- Los colores salen del logo: **negro, rojo y amarillo**. El amarillo se reserva para lo que hay que
+  mirar primero: el botón de escanear, lo que entró hoy y el **cartel del precio**.
+- Títulos y números en Barlow Condensed (copia local); el resto, la letra del celular.
+- Íconos de línea en `js/nucleo/iconos.js`. No usar emojis en la pantalla.
+- Los estados de vencimiento (`.estado-*`) siempre llevan texto, no solo color.
 
 ## 6. Convenciones al programar
 
 - **Seguridad XSS:** SIEMPRE usar `escaparHTML()` (de `js/utils/html.js`) al meter datos del usuario en `innerHTML`.
 - **Rubros:** lista fija en `js/utils/rubros.js` (15 rubros). Usarla, no inventar.
-- **Formato:** `js/utils/format.js` (formatearMoneda, parsearMonto, hoyISO, fechaLegible).
-- **Layout/menú:** para sumar un módulo, agregar item en el array `MENU` de `js/components/navbar.js`
-  (con `bottom: false` si no va en la barra inferior del celular) y, si querés acceso desde el cel,
-  una tarjeta en la grilla de `inicio.js`.
-- **Nueva página:** copiar el `<head>` de una existente (importmap + favicon + 4 css), `<div id="app">`,
-  y `<script type="module" src="../js/MIPAGINA.js">`.
-- Todas las páginas privadas empiezan con `protegerPagina()` (redirige al login si no hay sesión).
-- Mensajes de error al guardar: mostrar el código real (`err?.code || err?.message`) para diagnosticar.
+- **Formato:** `js/utils/format.js` (formatearMoneda, montoEditable, parsearMonto, hoyISO, fechaLegible).
+- **Dentro de una vista** buscar elementos con `ctx.$("id")`, no con `document.getElementById`.
+- **Confirmar y avisar** con `preguntar()` y `avisar()` de `nucleo/avisos.js`; errores con `textoError()`.
+- **Nueva sección:** archivo en `js/vistas/`, entrada en `SECCIONES` de `js/app.js` y copiar una
+  página de `/pages`. Con `barra: n` aparece en la barra de abajo del celular.
 
 ## 7. Historia / decisiones importantes
 

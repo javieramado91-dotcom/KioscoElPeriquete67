@@ -36,13 +36,26 @@ export function observeAuth(callback) {
   return () => data.subscription.unsubscribe();
 }
 
+const sinConexion = (error) => error?.name === "AuthRetryableFetchError";
+
 /**
- * Devuelve el usuario actualmente autenticado (o null).
+ * Pregunta al servidor quién está autenticado. Devuelve null si la sesión no
+ * vale. Si no hay conexión lanza el error: no es motivo para cerrar la sesión.
  */
 export async function getCurrentUser() {
   const { data, error } = await supabase.auth.getUser();
+  if (sinConexion(error)) throw error;
   if (error) return null;
   return data.user ?? null;
+}
+
+/**
+ * Usuario de la sesión guardada en este equipo, sin esperar al servidor.
+ */
+export async function obtenerSesionLocal() {
+  const { data, error } = await supabase.auth.getSession();
+  if (sinConexion(error)) throw error;
+  return data.session?.user ?? null;
 }
 
 /**

@@ -12,6 +12,8 @@
 // =============================================================
 
 import { digitoControlValido, limpiarCodigo } from "../utils/codigos.js";
+import { alVolver } from "../nucleo/capa.js";
+import { icono } from "../nucleo/iconos.js";
 
 const FORMATOS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"];
 const CON_CONTROL = ["ean_13", "ean_8", "upc_a"];
@@ -135,28 +137,28 @@ export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso 
       <video class="lector-video" playsinline muted autoplay></video>
       <div class="lector-barra">
         <span class="lector-titulo"></span>
-        <button type="button" class="lector-cerrar" data-accion="cerrar" aria-label="Cerrar">✕</button>
+        <button type="button" class="lector-cerrar" data-accion="cerrar" aria-label="Cerrar">${icono("cerrar")}</button>
       </div>
       <div class="lector-marco" aria-hidden="true"><span></span></div>
       <div class="lector-error" hidden>
         <h2></h2>
         <p></p>
-        <button type="button" class="btn btn-primary" data-accion="reintentar">Probar de nuevo</button>
+        <button type="button" class="btn btn-principal" data-accion="reintentar">Probar de nuevo</button>
       </div>
       <div class="lector-pie">
         <div class="lector-aviso" role="status"></div>
         <form class="lector-manual" hidden>
           <input type="text" inputmode="numeric" autocomplete="off" aria-label="Código de barras" placeholder="Escribí los números" />
-          <button type="submit" class="btn btn-primary">Buscar</button>
+          <button type="submit" class="btn btn-principal">Buscar</button>
         </form>
         <div class="lector-opciones">
-          <button type="button" data-accion="luz" hidden>🔦 Luz</button>
-          <label>📷 Usar una foto<input type="file" accept="image/*" capture="environment" hidden /></label>
-          <button type="button" data-accion="escribir">⌨️ Escribirlo</button>
+          <button type="button" data-accion="luz" hidden>${icono("luz")} Luz</button>
+          <label>${icono("camara")} Usar una foto<input type="file" accept="image/*" capture="environment" hidden /></label>
+          <button type="button" data-accion="escribir">${icono("teclado")} Escribirlo</button>
         </div>
       </div>`;
     document.body.appendChild(overlay);
-    document.body.classList.add("con-lector");
+    document.body.classList.add("con-capa");
 
     const $ = (sel) => overlay.querySelector(sel);
     const video = $("video");
@@ -184,9 +186,9 @@ export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso 
       if (cerrado) return;
       cerrado = true;
       apagarCamara();
-      document.removeEventListener("keydown", alTeclear);
+      soltar();
       document.removeEventListener("visibilitychange", alCambiarVisibilidad);
-      document.body.classList.remove("con-lector");
+      document.body.classList.remove("con-capa");
       overlay.remove();
       if (codigo) avisar();
       resolve(codigo);
@@ -258,14 +260,11 @@ export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso 
       }
     }
 
-    function alTeclear(e) {
-      if (e.key === "Escape") cerrar(null);
-    }
     function alCambiarVisibilidad() {
       if (document.visibilityState === "visible" && !stream && errorEl.hidden) iniciar();
       else if (document.visibilityState === "hidden" && stream) apagarCamara();
     }
-    document.addEventListener("keydown", alTeclear);
+    const soltar = alVolver(() => cerrar(null)); // botón "atrás" del celular
     document.addEventListener("visibilitychange", alCambiarVisibilidad);
 
     overlay.addEventListener("click", (e) => {

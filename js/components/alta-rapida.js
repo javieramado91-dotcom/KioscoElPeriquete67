@@ -9,8 +9,11 @@
 import { agregarProducto, buscarEnListaPorCodigo } from "../services/productos.service.js";
 import { buscarPorCodigoBarras } from "../services/catalogo.service.js";
 import { escanearCodigo } from "./scanner.js";
+import { opcionesRubro } from "./producto.js";
+import { alVolver } from "../nucleo/capa.js";
+import { preguntar, textoError } from "../nucleo/avisos.js";
+import { icono } from "../nucleo/iconos.js";
 import { formatearMoneda, parsearMonto } from "../utils/format.js";
-import { RUBROS } from "../utils/rubros.js";
 import { escaparHTML } from "../utils/html.js";
 
 // Al cargar una góndola suele repetirse el rubro: recordamos el último.
@@ -25,50 +28,50 @@ export function cargarProducto({ codigo = "", uid }) {
     const overlay = document.createElement("div");
     overlay.className = "modal-overlay abierto";
     overlay.innerHTML = `
-      <div class="modal-card modal-card-form carga-rapida" role="dialog" aria-modal="true" aria-label="Cargar producto">
+      <div class="modal-card carga-rapida" role="dialog" aria-modal="true" aria-label="Cargar producto">
         <div class="modal-header">
           <h2 class="modal-titulo">Cargar producto</h2>
-          <button type="button" class="modal-cerrar" data-accion="cerrar" aria-label="Cerrar">✕</button>
+          <button type="button" class="modal-cerrar" data-accion="cerrar" aria-label="Cerrar">${icono("cerrar")}</button>
         </div>
         <div class="carga-codigo">${codigo ? `Código ${escaparHTML(codigo)}` : "Sin código de barras"}</div>
         <div class="carga-estado" role="status"></div>
         <form novalidate>
-          <div class="field-block">
+          <div class="campo">
             <label for="crNombre">Producto</label>
             <input type="text" id="crNombre" maxlength="100" autocomplete="off" placeholder="Ej: Gaseosa cola" />
           </div>
-          <div class="carga-dos">
-            <div class="field-block">
+          <div class="dos">
+            <div class="campo">
               <label for="crMarca">Marca <span class="opcional">(opcional)</span></label>
               <input type="text" id="crMarca" maxlength="80" autocomplete="off" />
             </div>
-            <div class="field-block">
+            <div class="campo">
               <label for="crDetalle">Tamaño <span class="opcional">(opcional)</span></label>
               <input type="text" id="crDetalle" maxlength="100" autocomplete="off" placeholder="Ej: 1,5 L" />
             </div>
           </div>
-          <div class="field-block">
+          <div class="campo">
             <label for="crPrecio">Precio de venta</label>
             <div class="money-input">
               <span class="money-symbol">$</span>
               <input type="text" id="crPrecio" inputmode="decimal" autocomplete="off" placeholder="0" />
             </div>
           </div>
-          <div class="carga-dos">
-            <div class="field-block">
+          <div class="dos">
+            <div class="campo">
               <label for="crRubro">Rubro</label>
               <select id="crRubro">
                 <option value="">Elegí...</option>
-                ${RUBROS.map((r) => `<option value="${r}">${r}</option>`).join("")}
+                ${opcionesRubro()}
               </select>
             </div>
-            <div class="field-block">
+            <div class="campo">
               <label for="crCantidad">Cantidad</label>
               <input type="number" id="crCantidad" inputmode="numeric" min="0" step="1" placeholder="0" />
             </div>
           </div>
-          <div class="field-block">
-            <label class="check-line">
+          <div class="campo">
+            <label class="casilla">
               <input type="checkbox" id="crVence" />
               <span>Tiene fecha de vencimiento</span>
             </label>
@@ -76,8 +79,8 @@ export function cargarProducto({ codigo = "", uid }) {
           </div>
           <div class="message" role="alert"></div>
           <div class="modal-acciones">
-            <button type="submit" class="btn btn-primary btn-grande" data-seguir="si">Guardar y escanear otro</button>
-            <button type="submit" class="btn btn-ghost" data-seguir="no">Guardar y terminar</button>
+            <button type="submit" class="btn btn-principal btn-grande" data-seguir="si">Guardar y escanear otro</button>
+            <button type="submit" class="btn btn-suave" data-seguir="no">Guardar y terminar</button>
           </div>
         </form>
       </div>`;
@@ -101,6 +104,8 @@ export function cargarProducto({ codigo = "", uid }) {
     function cerrar(resultado) {
       if (cerrado) return;
       cerrado = true;
+      soltar();
+      document.body.classList.remove("con-capa");
       overlay.remove();
       resolve(resultado);
     }
@@ -111,10 +116,16 @@ export function cargarProducto({ codigo = "", uid }) {
     }
 
     rubro.value = ultimoRubro;
-    $('[data-accion="cerrar"]').addEventListener("click", () => {
+    async function intentarCerrar() {
       const escribio = nombre.value.trim() && precio.value.trim();
-      if (!guardando && (!escribio || confirm("¿Salir sin guardar este producto?"))) cerrar(null);
-    });
+      const salir = !guardando
+        && (!escribio || await preguntar("¿Salir sin guardar este producto?", { aceptar: "Salir sin guardar", cancelar: "Seguir", peligro: true }));
+      if (salir) cerrar(null);
+      else if (!cerrado) { soltar(); soltar = alVolver(intentarCerrar); }
+    }
+    let soltar = alVolver(intentarCerrar);
+    document.body.classList.add("con-capa");
+    $('[data-accion="cerrar"]').addEventListener("click", intentarCerrar);
     vence.addEventListener("change", () => {
       fecha.hidden = !vence.checked;
       if (vence.checked) fecha.focus();
@@ -176,7 +187,7 @@ export function cargarProducto({ codigo = "", uid }) {
         console.error("Error guardando producto:", err);
         guardando = false;
         botones.forEach((b) => (b.disabled = false));
-        mostrarError("No se pudo guardar: " + (err?.code || err?.message || "error desconocido"));
+        mostrarError(textoError(err));
       }
     });
 

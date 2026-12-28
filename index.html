@@ -1,62 +1,39 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-AR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>El Periquete · Iniciar sesión</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Ingresar · El Periquete</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="theme-color" content="#e02d2d" />
-
-  <link rel="stylesheet" href="css/variables.css" />
-  <link rel="stylesheet" href="css/base.css" />
-  <link rel="stylesheet" href="css/components.css" />
-
-  <!-- Versión fijada de Supabase JS para autenticación y datos. -->
-  <script type="importmap">
-  {
-    "imports": {
-      "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2.116.0"
-    }
-  }
-  </script>
+  <meta name="theme-color" content="#b80d0d" />
+  <link rel="stylesheet" href="css/estilos.css" />
+  <link rel="preload" href="assets/fuentes/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="modulepreload" href="js/vendor/supabase.js" />
+  <link rel="modulepreload" href="js/supabase/supabase-config.js" />
+  <link rel="modulepreload" href="js/services/auth.service.js" />
 </head>
 <body class="login-page">
-  <main class="login-wrap">
-    <section class="login-card">
-      <div class="login-brand">
-        <img src="assets/logo.png" alt="Kiosco Periquete" class="login-logo" />
-        <p class="muted">Sistema de gestión de la despensa</p>
+  <main class="login-card">
+    <div class="login-brand">
+      <img src="assets/logo.webp" alt="" width="132" height="132" class="logo" />
+      <h1>Kiosco El Periquete</h1>
+    </div>
+    <form id="loginForm" novalidate>
+      <div class="campo">
+        <label for="email">Correo electrónico</label>
+        <input type="email" id="email" autocomplete="username" placeholder="tucorreo@ejemplo.com" required />
       </div>
-
-      <form id="loginForm" novalidate>
-        <div class="form-row">
-          <label for="email">Correo electrónico</label>
-          <input type="email" id="email" autocomplete="username"
-                 placeholder="tucorreo@ejemplo.com" required />
-        </div>
-
-        <div class="form-row">
-          <label for="password">Contraseña</label>
-          <input type="password" id="password" autocomplete="current-password"
-                 placeholder="••••••••" required />
-        </div>
-
-        <div id="loginError" class="message message-error"></div>
-        <div id="loginSuccess" class="message message-success"></div>
-
-        <button type="submit" class="btn btn-primary btn-block" id="btnLogin">
-          Ingresar
-        </button>
-        <button type="button" class="btn btn-ghost btn-block" id="btnResetPassword">
-          Olvidé mi contraseña
-        </button>
-      </form>
-
-      <p class="login-foot muted">Acceso solo para usuarios autorizados.</p>
-    </section>
+      <div class="campo">
+        <label for="password">Contraseña</label>
+        <input type="password" id="password" autocomplete="current-password" required />
+      </div>
+      <div id="loginError" class="message message-error" role="alert"></div>
+      <div id="loginSuccess" class="message message-success" role="status"></div>
+      <button type="submit" class="btn btn-principal btn-grande" id="btnLogin">Ingresar</button>
+      <button type="button" class="btn btn-suave" id="btnResetPassword">Olvidé mi contraseña</button>
+    </form>
   </main>
-
   <script type="module" src="js/login.js"></script>
 </body>
 </html>

@@ -1,28 +1,27 @@
 // =============================================================
-//  CONTROLADOR DEL MÓDULO ESTADÍSTICAS
+//  ESTADÍSTICAS
 // -------------------------------------------------------------
 //  Calcula totales, promedios y dibuja gráficos con Chart.js.
-//  Chart.js se carga por CDN en estadisticas.html (variable
-//  global `Chart`).
+//  Chart.js (js/vendor) se baja recién al entrar acá, sin
+//  demorar los números, que se ven primero.
 //
 //  Filtros:
 //   - Año  -> afecta el resumen anual, el gráfico mensual y la tabla.
 //   - Mes  -> afecta el resumen mensual y la tabla.
 // =============================================================
 
-import { protegerPagina } from "./utils/guards.js";
-import { montarLayout } from "./components/navbar.js";
-import { listarGanancias, eliminarGanancia } from "./services/ganancias.service.js";
-import { esAdmin } from "./services/usuarios.service.js";
-import { formatearMoneda, fechaLegible, fechaFriendly, nombreMes } from "./utils/format.js";
-import { escaparHTML } from "./utils/html.js";
-import { feriadosDelAnio, tipoDeDia } from "./utils/feriados.js";
+import { icono } from "../nucleo/iconos.js";
+import { avisar, preguntar, textoError } from "../nucleo/avisos.js";
+import { listarGanancias, eliminarGanancia } from "../services/ganancias.service.js";
+import { formatearMoneda, fechaLegible, fechaFriendly, nombreMes } from "../utils/format.js";
+import { escaparHTML } from "../utils/html.js";
+import { feriadosDelAnio, tipoDeDia } from "../utils/feriados.js";
 
 // Colores para el gráfico día por día según el tipo de día.
 const COLOR_DIA = {
-  semana: "#ffc20e", // amarillo (día común)
-  finde: "#3b82f6", // azul (fin de semana)
-  feriado: "#8b5cf6", // violeta (feriado)
+  semana: "#f2c500", // amarillo (día común)
+  finde: "#1f4fb8", // azul (fin de semana)
+  feriado: "#b00c0c", // rojo (feriado)
 };
 const TEXTO_DIA = {
   semana: "Día de semana",
@@ -30,108 +29,53 @@ const TEXTO_DIA = {
   feriado: "Feriado",
 };
 
-(async function init() {
-  const { perfil } = await protegerPagina();
-  const admin = esAdmin(perfil);
+const ROJO = "#b00c0c";
+// $ 150 mil, $ 4,5 M: en el eje de un celular no entra el número completo.
+const montoCorto = (v) => {
+  const n = Math.abs(v) >= 1e6 ? [v / 1e6, " M"] : [v / 1e3, " mil"];
+  return v === 0 ? "0" : "$ " + n[0].toLocaleString("es-AR", { maximumFractionDigits: 1 }) + n[1];
+};
+const muestra = (tipo) => `<span><i style="background:${COLOR_DIA[tipo]}"></i>${TEXTO_DIA[tipo]}</span>`;
 
-  const contenido = document.createElement("div");
-  contenido.innerHTML = `
-    <header class="page-header">
-      <h1>Estadísticas</h1>
-      <p class="muted">Resumen de las ganancias de la despensa.</p>
-    </header>
-
-    <section class="filters">
-      <div class="form-row inline">
-        <label for="filtroAnio">Año</label>
-        <select id="filtroAnio"></select>
-      </div>
-      <div class="form-row inline">
-        <label for="filtroMes">Mes</label>
-        <select id="filtroMes">
-          <option value="todos">Todos</option>
-        </select>
-      </div>
+export async function montar({ raiz, $, admin, datos, senal }) {
+  raiz.innerHTML = `
+    <div class="filtros parejos">
+      <select id="filtroAnio" aria-label="Año"></select>
+      <select id="filtroMes" aria-label="Mes"><option value="todos">Todos los meses</option></select>
+    </div>
+    <section class="numeros">
+      <div class="numero"><span>Este mes</span><strong class="cifra" id="statMes">—</strong></div>
+      <div class="numero"><span id="rotuloAnio">Este año</span><strong class="cifra" id="statAnio">—</strong></div>
+      <div class="numero"><span>Promedio por día</span><strong class="cifra" id="statPromedio">—</strong></div>
+      <div class="numero"><span>Días cargados</span><strong class="cifra" id="statDias">—</strong></div>
     </section>
 
-    <section class="grid-stats">
-      <div class="stat-card">
-        <div class="stat-label">Ganado este mes</div>
-        <div class="stat-value" id="statMes">—</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Ganado este año</div>
-        <div class="stat-value" id="statAnio">—</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Días cargados</div>
-        <div class="stat-value" id="statDias">—</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Promedio diario</div>
-        <div class="stat-value" id="statPromedio">—</div>
-      </div>
-    </section>
-
-    <section class="grid-charts">
-      <div class="chart-card">
-        <h3 class="section-title">Ganancia por mes (año seleccionado)</h3>
-        <canvas id="chartMensual"></canvas>
-      </div>
-      <div class="chart-card">
-        <h3 class="section-title">Ganancia por año</h3>
-        <canvas id="chartAnual"></canvas>
-      </div>
-    </section>
-
-    <section class="chart-card chart-card--wide">
-      <h3 class="section-title" id="tituloDiario">Ganancia día por día del mes</h3>
-      <p class="muted" id="ayudaDiario" hidden>
-        Elegí un mes arriba para ver cómo se movieron las ventas día por día.
-      </p>
+    <section class="tarjeta grafico">
+      <h2 id="tituloDiario">Día por día</h2>
+      <p class="ayuda" id="ayudaDiario" hidden>Elegí un mes arriba para ver las ventas día por día.</p>
       <div id="wrapDiario">
-        <div class="leyenda-dias">
-          <span><i style="background:#ffc20e"></i> Día de semana</span>
-          <span><i style="background:#3b82f6"></i> Fin de semana</span>
-          <span><i style="background:#8b5cf6"></i> Feriado</span>
-        </div>
-        <canvas id="chartDiario"></canvas>
+        <div class="referencias">${muestra("semana")}${muestra("finde")}${muestra("feriado")}</div>
+        <div class="lienzo"><canvas id="chartDiario" role="img" aria-label="Ganancia de cada día del mes"></canvas></div>
       </div>
     </section>
-
-    <section class="chart-card chart-card--wide">
-      <h3 class="section-title">Mes típico: promedio por día (comparación de meses)</h3>
-      <p class="muted">
-        La línea roja gruesa es el <strong>promedio de todos los meses</strong> del año:
-        te dice en qué parte del mes se vende más y en cuál menos. Tocá un mes acá abajo
-        para dibujarlo encima y compararlo con el promedio.
-      </p>
-      <div id="chipsMeses" class="chips-meses"></div>
-      <canvas id="chartPromedio"></canvas>
+    <section class="tarjeta grafico">
+      <h2>Mes por mes</h2>
+      <div class="lienzo"><canvas id="chartMensual" role="img" aria-label="Ganancia de cada mes del año"></canvas></div>
+    </section>
+    <section class="tarjeta grafico">
+      <h2>Cómo es un mes típico</h2>
+      <p class="ayuda">La línea roja es el promedio de todos los meses: muestra en qué parte del mes se vende más. Tocá un mes para compararlo.</p>
+      <div id="chipsMeses" class="chips"></div>
+      <div class="lienzo"><canvas id="chartPromedio" role="img" aria-label="Promedio de ganancia por día del mes"></canvas></div>
+    </section>
+    <section class="tarjeta grafico">
+      <h2>Año por año</h2>
+      <div class="lienzo"><canvas id="chartAnual" role="img" aria-label="Ganancia de cada año"></canvas></div>
     </section>
 
-    <h3 class="section-title">Detalle de ganancias</h3>
-    <section class="table-card">
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th class="text-right">Monto</th>
-              <th>Observación</th>
-              ${admin ? "<th></th>" : ""}
-            </tr>
-          </thead>
-          <tbody id="tablaBody"></tbody>
-        </table>
-      </div>
-      <div id="tablaVacia" class="empty-state" hidden>
-        Todavía no hay ganancias registradas para este filtro.
-      </div>
-    </section>
-  `;
-
-  montarLayout({ activo: "estadisticas", perfil, contenido });
+    <h2 class="subtitulo">Detalle <span class="cuenta" id="tablaCuenta">0</span></h2>
+    <ul class="lista" id="tablaBody"></ul>
+    <p id="tablaVacia" class="vacio" hidden>No hay ganancias cargadas para este filtro.</p>`;
 
   // --- Estado en memoria ---
   let todas = [];
@@ -139,19 +83,20 @@ const TEXTO_DIA = {
   let chartAnual = null;
   let chartDiario = null;
   let chartPromedio = null;
+  let graficos = false;
 
   // --- Referencias DOM ---
-  const filtroAnio = document.getElementById("filtroAnio");
-  const filtroMes = document.getElementById("filtroMes");
-  const statMes = document.getElementById("statMes");
-  const statAnio = document.getElementById("statAnio");
-  const statDias = document.getElementById("statDias");
-  const statPromedio = document.getElementById("statPromedio");
-  const tablaBody = document.getElementById("tablaBody");
-  const tablaVacia = document.getElementById("tablaVacia");
-  const tituloDiario = document.getElementById("tituloDiario");
-  const ayudaDiario = document.getElementById("ayudaDiario");
-  const wrapDiario = document.getElementById("wrapDiario");
+  const filtroAnio = $("filtroAnio");
+  const filtroMes = $("filtroMes");
+  const statMes = $("statMes");
+  const statAnio = $("statAnio");
+  const statDias = $("statDias");
+  const statPromedio = $("statPromedio");
+  const tablaBody = $("tablaBody");
+  const tablaVacia = $("tablaVacia");
+  const tituloDiario = $("tituloDiario");
+  const ayudaDiario = $("ayudaDiario");
+  const wrapDiario = $("wrapDiario");
 
   // Poblar selector de meses.
   for (let i = 0; i < 12; i++) {
@@ -166,27 +111,20 @@ const TEXTO_DIA = {
   const mesDe = (iso) => Number(iso.slice(5, 7)) - 1; // 0-11
   const diaDe = (iso) => Number(iso.slice(8, 10)); // 1-31
 
-  async function cargar() {
-    todas = await listarGanancias();
-
-    // Años disponibles (de los datos + el año actual).
-    const anios = new Set(todas.map((g) => anioDe(g.fecha)));
-    anios.add(new Date().getFullYear());
-    filtroAnio.innerHTML = "";
-    [...anios]
-      .sort((a, b) => b - a)
-      .forEach((a) => {
-        const opt = document.createElement("option");
-        opt.value = String(a);
-        opt.textContent = a;
-        filtroAnio.appendChild(opt);
-      });
-
-    // Valores por defecto: año y mes actuales.
-    filtroAnio.value = String(new Date().getFullYear());
-    filtroMes.value = String(new Date().getMonth());
-
-    render();
+  let primeraVez = true;
+  function cargar(refrescar = false) {
+    return datos("ganancias", listarGanancias, (lista) => {
+      todas = lista;
+      const hoy = new Date();
+      const elegido = primeraVez ? String(hoy.getFullYear()) : filtroAnio.value;
+      const anios = new Set([...todas.map((g) => anioDe(g.fecha)), hoy.getFullYear()]);
+      filtroAnio.innerHTML = [...anios].sort((a, b) => b - a)
+        .map((a) => `<option value="${a}">${a}</option>`).join("");
+      filtroAnio.value = elegido;
+      if (primeraVez) filtroMes.value = String(hoy.getMonth());
+      primeraVez = false;
+      render();
+    }, refrescar);
   }
 
   function render() {
@@ -202,10 +140,11 @@ const TEXTO_DIA = {
     const totalMes = delMesActual.reduce((s, g) => s + g.monto, 0);
 
     statAnio.textContent = formatearMoneda(totalAnio);
+    $("rotuloAnio").textContent = anio === new Date().getFullYear() ? "Este año" : `Año ${anio}`;
     statMes.textContent = formatearMoneda(totalMes);
     statDias.textContent = delAnio.length;
     statPromedio.textContent = formatearMoneda(
-      delAnio.length ? totalAnio / delAnio.length : 0
+      delAnio.length ? Math.round(totalAnio / delAnio.length) : 0
     );
 
     // --- Tabla (respeta filtro de mes) ---
@@ -215,7 +154,8 @@ const TEXTO_DIA = {
         : delAnio.filter((g) => mesDe(g.fecha) === Number(mesSel));
     renderTabla(filas);
 
-    // --- Gráficos ---
+    // --- Gráficos (si Chart.js ya bajó) ---
+    if (!graficos) return;
     renderChartMensual(delAnio, anio);
     renderChartAnual();
     renderChartDiario(delAnio, anio, mesSel);
@@ -246,11 +186,11 @@ const TEXTO_DIA = {
       {
         label: "Promedio",
         data: promedio,
-        borderColor: "#e02d2d",
-        backgroundColor: "rgba(224,45,45,.12)",
+        borderColor: ROJO,
+        backgroundColor: "rgba(176,12,12,.12)",
         borderWidth: 3,
         pointRadius: 3,
-        pointBackgroundColor: "#e02d2d",
+        pointBackgroundColor: ROJO,
         tension: 0.3,
         fill: true,
         spanGaps: true,
@@ -279,7 +219,7 @@ const TEXTO_DIA = {
       meses.push({ label: nombreMes(m), color, idx: datasets.length - 1 });
     }
 
-    const ctx = document.getElementById("chartPromedio");
+    const ctx = $("chartPromedio");
     chartPromedio?.destroy();
     chartPromedio = new Chart(ctx, {
       type: "line",
@@ -298,30 +238,31 @@ const TEXTO_DIA = {
         },
         scales: {
           ...chartOpciones().scales,
-          x: { title: { display: true, text: "Día del mes" } },
+          x: { grid: { display: false }, title: { display: true, text: "Día del mes" } },
         },
       },
     });
 
     // Botones para prender/apagar cada mes sobre el promedio.
-    const chips = document.getElementById("chipsMeses");
+    const chips = $("chipsMeses");
     chips.innerHTML = "";
     if (!meses.length) {
       chips.innerHTML =
-        '<span class="muted">Todavía no hay meses cargados en este año.</span>';
+        '<span class="ayuda">Todavía no hay meses cargados en este año.</span>';
       return;
     }
     meses.forEach(({ label, color, idx }) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "chip-mes";
+      btn.className = "chip";
+      btn.setAttribute("aria-pressed", "false");
       btn.textContent = label;
       btn.style.setProperty("--c", color);
       btn.addEventListener("click", () => {
         const visible = chartPromedio.isDatasetVisible(idx);
         if (visible) chartPromedio.hide(idx);
         else chartPromedio.show(idx);
-        btn.classList.toggle("activo", !visible);
+        btn.setAttribute("aria-pressed", String(!visible));
       });
       chips.appendChild(btn);
     });
@@ -334,14 +275,14 @@ const TEXTO_DIA = {
       chartDiario = null;
       wrapDiario.hidden = true;
       ayudaDiario.hidden = false;
-      tituloDiario.textContent = "Ganancia día por día del mes";
+      tituloDiario.textContent = "Día por día";
       return;
     }
 
     const mes = Number(mesSel);
     wrapDiario.hidden = false;
     ayudaDiario.hidden = true;
-    tituloDiario.textContent = `Ganancia día por día — ${nombreMes(mes)} ${anio}`;
+    tituloDiario.textContent = `Día por día: ${nombreMes(mes)} ${anio}`;
 
     // Feriados del año (para pintar y explicar cada día).
     const feriados = feriadosDelAnio(anio);
@@ -370,7 +311,7 @@ const TEXTO_DIA = {
       );
     }
 
-    const ctx = document.getElementById("chartDiario");
+    const ctx = $("chartDiario");
     chartDiario?.destroy();
     chartDiario = new Chart(ctx, {
       type: "bar",
@@ -404,52 +345,42 @@ const TEXTO_DIA = {
         },
         scales: {
           ...chartOpciones().scales,
-          x: { title: { display: true, text: "Día del mes" } },
+          x: { grid: { display: false }, title: { display: true, text: "Día del mes" } },
         },
       },
     });
   }
 
   function renderTabla(filas) {
-    tablaBody.innerHTML = "";
+    $("tablaCuenta").textContent = filas.length;
     tablaVacia.hidden = filas.length > 0;
-
-    filas.forEach((g) => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${fechaLegible(g.fecha)}</td>
-        <td class="text-right">${formatearMoneda(g.monto)}</td>
-        <td class="muted">${escaparHTML(g.observacion || "—")}</td>
-        ${
-          admin
-            ? `<td class="text-right">
-                 <button class="btn-icon" data-del="${g.fecha}" title="Eliminar">🗑️</button>
-               </td>`
-            : ""
-        }
-      `;
-      tablaBody.appendChild(tr);
-    });
-
-    // Eliminar (solo admin).
-    if (admin) {
-      tablaBody.querySelectorAll("[data-del]").forEach((b) => {
-        b.addEventListener("click", async () => {
-          const fecha = b.getAttribute("data-del");
-          if (!confirm(`¿Eliminar la ganancia del ${fechaLegible(fecha)}?`)) return;
-          await eliminarGanancia(fecha);
-          await cargar();
-        });
-      });
-    }
+    tablaBody.innerHTML = filas.map((g) => `
+      <li class="fila">
+        <div class="fila-texto"><strong>${fechaLegible(g.fecha)}</strong>${g.observacion ? `<span>${escaparHTML(g.observacion)}</span>` : ""}</div>
+        <div class="fila-numero"><strong class="cifra">${formatearMoneda(g.monto)}</strong></div>
+        ${admin ? `<button type="button" class="btn-icono" data-del="${g.fecha}" aria-label="Eliminar la ganancia del ${fechaLegible(g.fecha)}">${icono("borrar")}</button>` : ""}
+      </li>`).join("");
   }
+  tablaBody.addEventListener("click", async (e) => {
+    const fecha = e.target.closest("[data-del]")?.dataset.del;
+    if (!fecha) return;
+    const seguro = await preguntar(`¿Eliminar la ganancia del ${fechaLegible(fecha)}?`, { aceptar: "Eliminar", peligro: true });
+    if (!seguro) return;
+    try {
+      await eliminarGanancia(fecha);
+      avisar("Ganancia eliminada.");
+      await cargar(true);
+    } catch (err) {
+      avisar(textoError(err), "error");
+    }
+  });
 
   function renderChartMensual(delAnio, anio) {
     // Suma por mes (índices 0-11).
     const porMes = new Array(12).fill(0);
     delAnio.forEach((g) => (porMes[mesDe(g.fecha)] += g.monto));
 
-    const ctx = document.getElementById("chartMensual");
+    const ctx = $("chartMensual");
     chartMensual?.destroy();
     chartMensual = new Chart(ctx, {
       type: "bar",
@@ -459,17 +390,15 @@ const TEXTO_DIA = {
           {
             label: `Ganancia ${anio}`,
             data: porMes,
-            backgroundColor: "#ffc20e",
-            borderColor: "#e02d2d",
-            borderWidth: 2,
-            borderRadius: 6,
+            backgroundColor: ROJO,
+            borderRadius: 4,
           },
         ],
       },
       options: {
         ...chartOpciones(),
         plugins: {
-          legend: { display: true },
+          legend: { display: false },
           tooltip: {
             callbacks: {
               title: (items) => `${nombreMes(items[0].dataIndex)} ${anio}`,
@@ -490,7 +419,7 @@ const TEXTO_DIA = {
     });
     const anios = Object.keys(mapa).sort();
 
-    const ctx = document.getElementById("chartAnual");
+    const ctx = $("chartAnual");
     chartAnual?.destroy();
     chartAnual = new Chart(ctx, {
       type: "line",
@@ -500,8 +429,8 @@ const TEXTO_DIA = {
           {
             label: "Ganancia por año",
             data: anios.map((a) => mapa[a]),
-            borderColor: "#e02d2d",
-            backgroundColor: "rgba(224,45,45,.15)",
+            borderColor: ROJO,
+            backgroundColor: "rgba(176,12,12,.15)",
             fill: true,
             tension: 0.3,
             pointRadius: 5,
@@ -515,9 +444,10 @@ const TEXTO_DIA = {
   function chartOpciones() {
     return {
       responsive: true,
+      animation: false,
       maintainAspectRatio: false,
       plugins: {
-        legend: { display: true },
+        legend: { display: false },
         tooltip: {
           callbacks: {
             // Por defecto el globito muestra el monto en pesos.
@@ -528,8 +458,11 @@ const TEXTO_DIA = {
       scales: {
         y: {
           beginAtZero: true,
-          ticks: { callback: (v) => "$" + v.toLocaleString("es-AR") },
+          ticks: { callback: montoCorto, maxTicksLimit: 6 },
+          grid: { color: "#e9e5e1" },
+          border: { display: false },
         },
+        x: { grid: { display: false } },
       },
     };
   }
@@ -538,5 +471,15 @@ const TEXTO_DIA = {
   filtroAnio.addEventListener("change", render);
   filtroMes.addEventListener("change", render);
 
-  await cargar();
-})();
+  // Los números salen primero; los gráficos se suman cuando baja Chart.js.
+  await Promise.all([
+    cargar(),
+    import("../vendor/chart.js").then(() => {
+      if (senal.aborted) return;
+      Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+      Chart.defaults.color = "#5f5753";
+      graficos = true;
+      if (!primeraVez) render();
+    }),
+  ]);
+}

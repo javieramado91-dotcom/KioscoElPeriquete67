@@ -11,7 +11,7 @@ const confirmInput = document.getElementById("passwordConfirm");
 const errorBox = document.getElementById("resetError");
 const btn = document.getElementById("btnSavePassword");
 
-if (!(await getCurrentUser())) {
+if (!(await getCurrentUser().catch(() => null))) {
   errorBox.textContent = "Este enlace venció o ya fue utilizado. Solicitá uno nuevo desde el login.";
   btn.disabled = true;
 }

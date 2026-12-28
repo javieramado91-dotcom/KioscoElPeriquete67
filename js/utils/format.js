@@ -1,7 +1,7 @@
 // =============================================================
 //  UTILIDADES DE FORMATO
 // -------------------------------------------------------------
-//  Funciones puras y reutilizables (sin dependencias de Firebase)
+//  Funciones puras y reutilizables 
 //  para formatear fechas y dinero de forma consistente en todo
 //  el sistema.
 // =============================================================
@@ -15,15 +15,28 @@ export function hoyISO() {
   return new Date(d - offset).toISOString().slice(0, 10);
 }
 
+const PESOS = [0, 2].map(
+  (decimales) =>
+    new Intl.NumberFormat("es-AR", {
+      style: "currency",
+      currency: "ARS",
+      minimumFractionDigits: decimales,
+      maximumFractionDigits: decimales,
+    }),
+);
+
 /**
- * Formatea un número como moneda argentina ($ 12.345,67).
+ * Formatea un número como moneda argentina. Los centavos se muestran solo si
+ * hay: $ 12.345 o $ 12.345,67.
  */
 export function formatearMoneda(valor) {
-  return new Intl.NumberFormat("es-AR", {
-    style: "currency",
-    currency: "ARS",
-    minimumFractionDigits: 2,
-  }).format(Number(valor) || 0);
+  const n = Math.round((Number(valor) || 0) * 100) / 100;
+  return PESOS[Number.isInteger(n) ? 0 : 1].format(n);
+}
+
+/** Número como lo escribe el usuario: coma decimal y sin separador de miles. */
+export function montoEditable(valor) {
+  return valor == null ? "" : String(valor).replace(".", ",");
 }
 
 /**
