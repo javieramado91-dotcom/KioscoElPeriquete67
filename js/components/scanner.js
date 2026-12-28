@@ -1,64 +1,310 @@
 // =============================================================
 //  COMPONENTE ESCÁNER DE CÓDIGO DE BARRAS
 // -------------------------------------------------------------
-//  Abre una ventana con la cámara para leer códigos de barras.
-//  Usa la librería html5-qrcode (cargada por CDN en la página,
-//  variable global `Html5Qrcode`).
+//  Abre la cámara a pantalla completa y lee el código solo.
+//   - En Android usa el lector propio del celular (rápido).
+//   - En los demás, una librería local (js/vendor).
+//   - Si la cámara no anda: explica por qué y ofrece sacar una
+//     foto del código o escribirlo a mano.
 //
 //  Uso:
 //    const codigo = await escanearCodigo();  // string o null
 // =============================================================
 
+import { digitoControlValido, limpiarCodigo } from "../utils/codigos.js";
+
+const FORMATOS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"];
+const CON_CONTROL = ["ean_13", "ean_8", "upc_a"];
+const PAUSA_MS = 90;
+
+let detectorPromesa = null;
+
+/** Devuelve un detector listo para usar (propio del celular o librería). */
+function obtenerDetector() {
+  detectorPromesa ??= crearDetector().catch((error) => {
+    detectorPromesa = null; // permite reintentar si falló la descarga
+    throw error;
+  });
+  return detectorPromesa;
+}
+
+async function crearDetector() {
+  if ("BarcodeDetector" in window) {
+    try {
+      const soportados = await window.BarcodeDetector.getSupportedFormats();
+      if (soportados.includes("ean_13")) {
+        return new window.BarcodeDetector({
+          formats: FORMATOS.filter((f) => soportados.includes(f)),
+        });
+      }
+    } catch (_) { /* seguimos con la librería */ }
+  }
+  const { BarcodeDetector, prepareZXingModule } = await import("../vendor/barcode-detector.js");
+  prepareZXingModule({
+    overrides: {
+      locateFile: (archivo, prefijo) =>
+        archivo.endsWith(".wasm")
+          ? new URL("../vendor/zxing_reader.wasm", import.meta.url).href
+          : prefijo + archivo,
+    },
+  });
+  return new BarcodeDetector({ formats: FORMATOS });
+}
+
+function lecturaConfiable(r) {
+  const codigo = limpiarCodigo(r.rawValue);
+  if (!codigo) return null;
+  if (CON_CONTROL.includes(r.format) && !digitoControlValido(codigo)) return null;
+  return codigo;
+}
+
+/** Lee el código desde una foto (archivo de imagen). */
+async function leerDeFoto(archivo) {
+  const detector = await obtenerDetector();
+  const imagen = await createImageBitmap(archivo);
+  try {
+    // Probamos en tamaño chico y grande: según la foto, anda mejor uno u otro.
+    for (const lado of [1280, 2200, 700]) {
+      const escala = Math.min(1, lado / Math.max(imagen.width, imagen.height));
+      const lienzo = document.createElement("canvas");
+      lienzo.width = Math.round(imagen.width * escala);
+      lienzo.height = Math.round(imagen.height * escala);
+      lienzo.getContext("2d").drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+      for (const r of await detector.detect(lienzo)) {
+        const codigo = lecturaConfiable(r);
+        if (codigo) return codigo;
+      }
+    }
+    return null;
+  } finally {
+    imagen.close?.();
+  }
+}
+
+function explicarError(error) {
+  switch (error?.name) {
+    case "NotAllowedError":
+    case "SecurityError":
+      return {
+        titulo: "La cámara está bloqueada",
+        texto:
+          "Tocá el ícono que está al lado de la dirección de la página, entrá en Permisos y activá Cámara. Después tocá “Probar de nuevo”.",
+      };
+    case "NotFoundError":
+    case "OverconstrainedError":
+      return {
+        titulo: "No encontré una cámara",
+        texto: "Este equipo no tiene cámara o no está conectada. Podés escribir el código.",
+      };
+    case "NotReadableError":
+    case "AbortError":
+      return {
+        titulo: "La cámara está ocupada",
+        texto: "Cerrá otras aplicaciones que la estén usando y tocá “Probar de nuevo”.",
+      };
+    case "SinCamara":
+      return {
+        titulo: "Este navegador no deja usar la cámara",
+        texto: "Abrí el sistema con Chrome y con la dirección que empieza con https.",
+      };
+    default:
+      return {
+        titulo: "No se pudo abrir la cámara",
+        texto: "Probá de nuevo, sacale una foto al código o escribilo.",
+      };
+  }
+}
+
+function avisar() {
+  try { navigator.vibrate?.(60); } catch (_) {}
+}
+
 /**
- * Abre el escáner. Resuelve con el código leído, o null si se
- * cancela o falla la cámara.
+ * Abre el escáner. Resuelve con el código leído, o null si se cierra.
+ * @param {{titulo?: string, aviso?: string}} [opciones]
  * @returns {Promise<string|null>}
  */
-export function escanearCodigo() {
+export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso = "" } = {}) {
   return new Promise((resolve) => {
     const overlay = document.createElement("div");
-    overlay.className = "scanner-overlay";
+    overlay.className = "lector";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "Lector de código de barras");
     overlay.innerHTML = `
-      <div class="scanner-box">
-        <div class="scanner-header">
-          <span>📷 Apuntá al código de barras</span>
-          <button class="scanner-close" id="scannerClose" aria-label="Cerrar">✕</button>
+      <video class="lector-video" playsinline muted autoplay></video>
+      <div class="lector-barra">
+        <span class="lector-titulo"></span>
+        <button type="button" class="lector-cerrar" data-accion="cerrar" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="lector-marco" aria-hidden="true"><span></span></div>
+      <div class="lector-error" hidden>
+        <h2></h2>
+        <p></p>
+        <button type="button" class="btn btn-primary" data-accion="reintentar">Probar de nuevo</button>
+      </div>
+      <div class="lector-pie">
+        <div class="lector-aviso" role="status"></div>
+        <form class="lector-manual" hidden>
+          <input type="text" inputmode="numeric" autocomplete="off" aria-label="Código de barras" placeholder="Escribí los números" />
+          <button type="submit" class="btn btn-primary">Buscar</button>
+        </form>
+        <div class="lector-opciones">
+          <button type="button" data-accion="luz" hidden>🔦 Luz</button>
+          <label>📷 Usar una foto<input type="file" accept="image/*" capture="environment" hidden /></label>
+          <button type="button" data-accion="escribir">⌨️ Escribirlo</button>
         </div>
-        <div id="scannerView" class="scanner-view"></div>
-        <div class="scanner-hint">Acercá el código hasta que se reconozca solo.</div>
       </div>`;
     document.body.appendChild(overlay);
+    document.body.classList.add("con-lector");
 
-    // Formatos de código de barras más comunes en productos.
-    const F = window.Html5QrcodeSupportedFormats || {};
-    const formatos = [
-      F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39,
-    ].filter((x) => x !== undefined);
+    const $ = (sel) => overlay.querySelector(sel);
+    const video = $("video");
+    const avisoEl = $(".lector-aviso");
+    const errorEl = $(".lector-error");
+    const formManual = $(".lector-manual");
+    const inputManual = $(".lector-manual input");
+    const btnLuz = $('[data-accion="luz"]');
+    $(".lector-titulo").textContent = titulo;
+    avisoEl.textContent = aviso;
 
-    const lector = new Html5Qrcode("scannerView", { formatsToSupport: formatos });
+    let stream = null;
     let cerrado = false;
+    let intento = 0; // cada reintento anula el bucle anterior
+    let luz = false;
 
-    const cerrar = async (codigo) => {
+    function apagarCamara() {
+      intento++;
+      stream?.getTracks().forEach((t) => t.stop());
+      stream = null;
+      video.srcObject = null;
+    }
+
+    function cerrar(codigo) {
       if (cerrado) return;
       cerrado = true;
-      try { await lector.stop(); } catch (_) {}
+      apagarCamara();
+      document.removeEventListener("keydown", alTeclear);
+      document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+      document.body.classList.remove("con-lector");
       overlay.remove();
+      if (codigo) avisar();
       resolve(codigo);
-    };
+    }
 
-    document.getElementById("scannerClose").addEventListener("click", () => cerrar(null));
+    function mostrarError(error) {
+      apagarCamara();
+      const { titulo: t, texto } = explicarError(error);
+      errorEl.querySelector("h2").textContent = t;
+      errorEl.querySelector("p").textContent = texto;
+      errorEl.hidden = false;
+      overlay.classList.add("sin-camara");
+      btnLuz.hidden = true;
+      console.warn("Cámara:", error?.name, error?.message);
+    }
 
-    lector
-      .start(
-        { facingMode: "environment" }, // cámara trasera
-        { fps: 10, qrbox: { width: 260, height: 160 } },
-        (texto) => cerrar(texto),
-        () => {} // ignoramos los "no encontrado" de cada cuadro
-      )
-      .catch(() => {
-        overlay.remove();
-        alert("No se pudo abrir la cámara. Revisá que le hayas dado permiso.");
-        resolve(null);
-      });
+    async function iniciar() {
+      apagarCamara();
+      const mio = intento;
+      errorEl.hidden = true;
+      overlay.classList.remove("sin-camara");
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw Object.assign(new Error("getUserMedia no disponible"), { name: "SinCamara" });
+        }
+        const nuevo = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+        });
+        if (cerrado || mio !== intento) {
+          nuevo.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        stream = nuevo;
+        video.srcObject = stream;
+        await video.play();
+
+        const pista = stream.getVideoTracks()[0];
+        const puede = pista.getCapabilities?.() || {};
+        if (puede.focusMode?.includes("continuous")) {
+          pista.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
+        }
+        luz = false;
+        btnLuz.hidden = !puede.torch;
+
+        const detector = await obtenerDetector();
+        if (!cerrado && mio === intento) leerEnBucle(detector, mio);
+      } catch (error) {
+        if (!cerrado && mio === intento) mostrarError(error);
+      }
+    }
+
+    async function leerEnBucle(detector, mio) {
+      let anterior = null;
+      while (!cerrado && mio === intento) {
+        if (video.readyState >= 2) {
+          try {
+            const lecturas = (await detector.detect(video)).map(lecturaConfiable).filter(Boolean);
+            // Pedimos dos lecturas seguidas iguales para no confundir un número.
+            if (lecturas.length && lecturas.includes(anterior)) return cerrar(anterior);
+            anterior = lecturas[0] ?? null;
+          } catch (_) { /* un cuadro que no se pudo leer: seguimos */ }
+        }
+        await new Promise((r) => setTimeout(r, PAUSA_MS));
+      }
+    }
+
+    function alTeclear(e) {
+      if (e.key === "Escape") cerrar(null);
+    }
+    function alCambiarVisibilidad() {
+      if (document.visibilityState === "visible" && !stream && errorEl.hidden) iniciar();
+      else if (document.visibilityState === "hidden" && stream) apagarCamara();
+    }
+    document.addEventListener("keydown", alTeclear);
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
+
+    overlay.addEventListener("click", (e) => {
+      const accion = e.target.closest("[data-accion]")?.dataset.accion;
+      if (accion === "cerrar") cerrar(null);
+      if (accion === "reintentar") iniciar();
+      if (accion === "escribir") {
+        formManual.hidden = !formManual.hidden;
+        if (!formManual.hidden) inputManual.focus();
+      }
+      if (accion === "luz") {
+        luz = !luz;
+        stream?.getVideoTracks()[0]?.applyConstraints({ advanced: [{ torch: luz }] }).catch(() => {});
+        btnLuz.classList.toggle("activo", luz);
+      }
+    });
+
+    formManual.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const codigo = limpiarCodigo(inputManual.value);
+      if (codigo) cerrar(codigo);
+      else inputManual.focus();
+    });
+
+    $('input[type="file"]').addEventListener("change", async (e) => {
+      const archivo = e.target.files?.[0];
+      e.target.value = "";
+      if (!archivo) return;
+      avisoEl.textContent = "Leyendo la foto...";
+      try {
+        const codigo = await leerDeFoto(archivo);
+        if (codigo) return cerrar(codigo);
+        avisoEl.textContent = "No pude leer el código en esa foto. Sacala más de cerca, derecha y con luz.";
+      } catch (error) {
+        console.warn("Foto:", error);
+        avisoEl.textContent = "No pude abrir esa foto. Probá con otra o escribí el código.";
+      }
+    });
+
+    iniciar();
   });
 }

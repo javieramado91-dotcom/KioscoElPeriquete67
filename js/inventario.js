@@ -11,6 +11,9 @@
 //   7. 🔢 Cantidad en stock.
 //   8. 📅 ¿Tiene vencimiento? → fecha → Guardar.
 //
+//  Además, "Cargar escaneando" (components/alta-rapida.js) carga
+//  varios productos seguidos en una sola pantalla.
+//
 //  Guarda TODA la info de cada producto para el control de stock
 //  y un futuro módulo de ventas (que descontará la cantidad).
 // =============================================================
@@ -28,6 +31,7 @@ import {
 } from "./services/productos.service.js";
 import { buscarPorCodigoBarras } from "./services/catalogo.service.js";
 import { escanearCodigo } from "./components/scanner.js";
+import { cargarEscaneando } from "./components/alta-rapida.js";
 import { formatearMoneda, parsearMonto } from "./utils/format.js";
 import { estadoVencimiento, textoDias } from "./utils/vencimientos.js";
 import { RUBROS } from "./utils/rubros.js";
@@ -58,8 +62,11 @@ const TOTAL = PASOS.length;
     </header>
 
     <div class="alta-cta">
-      <button type="button" class="btn btn-primary btn-grande btn-block btn-alta" id="btnAbrirAlta">
-        ➕ Agregar producto
+      <button type="button" class="btn btn-primary btn-grande btn-block btn-alta" id="btnEscaneando">
+        📷 Cargar escaneando
+      </button>
+      <button type="button" class="btn btn-outline btn-block" id="btnAbrirAlta">
+        ✏️ Cargar paso a paso
       </button>
       <div id="altaMsg" class="message"></div>
     </div>
@@ -231,6 +238,26 @@ const TOTAL = PASOS.length;
     modalAlta.classList.remove("abierto");
   }
   btnAbrirAlta.addEventListener("click", abrirWizard);
+
+  // Carga rápida: escanear → precio → guardar → siguiente.
+  document.getElementById("btnEscaneando").addEventListener("click", async () => {
+    let cuantos = 0;
+    altaMsg.className = "message";
+    altaMsg.textContent = "";
+    await cargarEscaneando({
+      productos,
+      uid: user.id,
+      alGuardar: (p) => {
+        cuantos++;
+        productos.push(p);
+        render(aplicarFiltros());
+      },
+    });
+    if (!cuantos) return;
+    altaMsg.className = "message message-success";
+    altaMsg.textContent = cuantos === 1 ? "✅ Cargaste 1 producto." : `✅ Cargaste ${cuantos} productos.`;
+    await cargar();
+  });
   wizCerrar.addEventListener("click", cerrarWizard);
   modalAlta.addEventListener("click", (e) => {
     if (e.target === modalAlta) cerrarWizard();
@@ -442,7 +469,8 @@ const TOTAL = PASOS.length;
     editMarca.value = p.marca || "";
     editDetalle.value = p.detalle || "";
     editRubro.value = RUBROS.includes(p.rubro) ? p.rubro : "Otros";
-    editPrecio.value = p.precio != null ? String(p.precio) : "";
+    // Con coma decimal: parsearMonto toma el punto como separador de miles.
+    editPrecio.value = p.precio != null ? String(p.precio).replace(".", ",") : "";
     editCantidad.value = p.cantidad != null ? String(p.cantidad) : "0";
     editTieneVenc.checked = tieneVenc(p);
     editBloqueVenc.hidden = !editTieneVenc.checked;

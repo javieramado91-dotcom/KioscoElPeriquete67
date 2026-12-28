@@ -2,7 +2,7 @@
 
 > **Leé esto primero al empezar cada sesión.** Resume qué es el proyecto, cómo está
 > hecho, cómo se publica y todo lo construido hasta hoy.
-> **Última actualización: 2026-09-13.**
+> **Última actualización: 2026-12-28.**
 
 > **Migración terminada:** consultar `MIGRACION_FIREBASE_SUPABASE.md`.
 > Producción usa Supabase tanto para Authentication como para los datos del
@@ -72,8 +72,20 @@ firebase/             -> referencia histórica y rollback; no se carga en produc
 4. **Inventario** (`inventario.js`) — **alta tipo ASISTENTE (wizard) paso a paso**:
    código de barras → nombre → marca → detalle → rubro (botones) → precio → cantidad →
    ¿tiene vencimiento? → guardar. Carga **100% manual** (sin IA). Lista con buscador, filtro por
-   rubro, edición y borrado. Prefill opcional por código de barras desde **Open Food Facts**.
-5. **Precios** (`precios.js`) — consulta por texto o código de barras; muestra precio y stock.
+   rubro, edición y borrado. Además, **Cargar escaneando** (`components/alta-rapida.js`): escanear →
+   una sola pantalla con lo que falte → guardar → siguiente. Los datos se completan, cuando están,
+   desde bases públicas gratuitas por código (`services/catalogo.service.js`: Open Food / Beauty /
+   Products Facts). El precio lo pone siempre Javier.
+5. **Precios** (`precios.js`) — consulta escaneando, por texto o con lector USB (código + Enter);
+   muestra precio y stock. Si el código no está, se carga en el momento. `precios.html?escanear=1`
+   abre directo la cámara.
+
+**Lector de códigos** (`components/scanner.js`): usa el lector propio de Chrome en Android y, en los
+demás, la copia local de `js/vendor/`. Exige dos lecturas iguales y dígito de control válido. Si la
+cámara falla explica por qué y deja usar una foto o escribir el código. Los códigos se comparan con
+`js/utils/codigos.js` (UPC y EAN con 0 adelante son el mismo).
+
+**Instalable:** `manifest.webmanifest` permite agregarlo a la pantalla de inicio del celular.
 6. **Vencimientos** (`vencimientos.js`) — agrupa por estado (vencido/semana/mes/en fecha/sin fecha)
    y **ordena por rubro**, con filtro y resumen.
 7. **Estadísticas** (`estadisticas.js`) — Chart.js (barras/líneas de ganancias).
@@ -121,7 +133,8 @@ firebase/             -> referencia histórica y rollback; no se carga en produc
 
 - **Se eliminó toda la IA** (foto/Gemini y clasificación automática de rubro/perecedero). La clave de
   Gemini se quedó sin crédito (recarga mínima USD 25 en Argentina) y Javier no quiso pagar. El alta es
-  manual. Se borraron `api/*`, `api-auth.mjs`, `ia.service.js`, `clasificador-local.js`, etc.
+  manual. En dic/2026 lo volvió a confirmar: nada que cueste plata; la carga va por código de barras.
+  Se borraron `api/*`, `api-auth.mjs`, `ia.service.js`, `clasificador-local.js`, etc.
 - Las reglas estrictas viejas bloqueaban módulos nuevos → se pasó a **reglas simples** (auth-required).
 
 ## 8. Ideas / pendientes (para retomar)

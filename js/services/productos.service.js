@@ -2,6 +2,7 @@
 
 import { supabase } from "../supabase/supabase-config.js";
 import { exigirFila, resultadoSupabase } from "./supabase-result.js";
+import { limpiarCodigo, mismoCodigo } from "../utils/codigos.js";
 
 const TABLA = "productos";
 const COLUMNAS =
@@ -45,7 +46,7 @@ export async function agregarProducto({
         detalle: (detalle || "").trim(),
         precio: Number(precio) || 0,
         cantidad: Math.max(0, Math.round(Number(cantidad) || 0)),
-        codigo_barras: (codigo_barras || "").trim(),
+        codigo_barras: limpiarCodigo(codigo_barras),
         rubro: (rubro || "Otros").trim(),
         tiene_vencimiento: Boolean(tiene_vencimiento),
         fecha_vencimiento: tiene_vencimiento ? (fecha_vencimiento || "").trim() : "",
@@ -97,6 +98,5 @@ export function filtrarPorRubro(productos, rubro) {
 }
 
 export function buscarEnListaPorCodigo(productos, codigo) {
-  const c = (codigo || "").trim();
-  return productos.filter((p) => p.codigo_barras && p.codigo_barras === c);
+  return productos.filter((p) => mismoCodigo(p.codigo_barras, codigo));
 }

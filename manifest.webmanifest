@@ -1,0 +1,56 @@
+{
+  "name": "Kiosco El Periquete",
+  "short_name": "Periquete",
+  "description": "Precios, stock, ganancias y cuentas del kiosco.",
+  "lang": "es-AR",
+  "id": "/",
+  "start_url": "/pages/inicio.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff8ec",
+  "theme_color": "#e02d2d",
+  "icons": [
+    {
+      "src": "/assets/icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icono-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Escanear precio",
+      "short_name": "Escanear",
+      "url": "/pages/precios.html?escanear=1",
+      "icons": [
+        {
+          "src": "/assets/icono-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Cargar ganancia",
+      "short_name": "Ganancia",
+      "url": "/pages/ganancias.html",
+      "icons": [
+        {
+          "src": "/assets/icono-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

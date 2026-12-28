@@ -512,48 +512,6 @@ input:focus, select:focus, textarea:focus {
 }
 .producto-precio.grande { font-size: 1.5rem; }
 
-/* Ventana del escáner de código de barras */
-.scanner-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.85);
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-.scanner-box {
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  width: 100%;
-  max-width: 420px;
-  overflow: hidden;
-}
-.scanner-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 16px;
-  font-weight: 700;
-}
-.scanner-close {
-  background: var(--color-bg);
-  border: none;
-  border-radius: 50%;
-  width: 34px;
-  height: 34px;
-  font-size: 1rem;
-  cursor: pointer;
-}
-.scanner-view { width: 100%; }
-.scanner-hint {
-  padding: 14px 16px;
-  text-align: center;
-  color: var(--color-muted);
-  font-size: 0.9rem;
-}
-
 /* Fila del código de barras: campo + botón escanear */
 .codigo-row {
   display: flex;
@@ -1186,4 +1144,164 @@ input[type="checkbox"] {
   border-color: var(--color-primary);
   background: var(--color-primary-light);
   color: var(--color-primary-dark);
+}
+
+/* ===================== LECTOR DE CÓDIGO DE BARRAS ===================== */
+[hidden] { display: none !important; }
+.con-lector { overflow: hidden; }
+
+.lector {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #17100f;
+  color: #fff;
+}
+.lector-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sin-camara .lector-video,
+.sin-camara .lector-marco { visibility: hidden; }
+
+.lector-barra,
+.lector-pie {
+  position: relative;
+  z-index: 1;
+  background: rgba(23, 16, 15, 0.72);
+}
+.lector-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+}
+.lector-titulo { font-weight: 700; font-size: 1.05rem; }
+.lector-cerrar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.lector-marco {
+  position: relative;
+  width: min(84vw, 420px);
+  height: min(46vw, 230px);
+  margin: 0 auto;
+  border: 3px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 100vmax rgba(23, 16, 15, 0.38);
+  overflow: hidden;
+}
+.lector { overflow: hidden; }
+.lector-marco span {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  height: 2px;
+  background: var(--color-primary);
+  animation: lectorLinea 1.8s ease-in-out infinite alternate;
+}
+@keyframes lectorLinea { from { top: 12%; } to { top: 86%; } }
+
+.lector-error {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+.lector-error h2 { font-size: 1.3rem; }
+.lector-error p { max-width: 34ch; color: #f1e4e0; }
+
+.lector-pie { padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); }
+.lector-aviso { text-align: center; font-weight: 600; margin-bottom: 12px; }
+.lector-aviso:empty { display: none; }
+.lector-manual { display: flex; gap: 8px; margin-bottom: 12px; }
+.lector-manual input { flex: 1; min-width: 0; }
+.lector-opciones { display: flex; gap: 8px; }
+.lector-opciones > * {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.lector-opciones .activo { background: var(--color-accent); color: #2a1f1f; }
+
+/* ===================== CONSULTA DE PRECIOS ===================== */
+.btn-escanear { margin-bottom: 16px; }
+.ficha-precio {
+  margin-bottom: 18px;
+  padding: 22px 18px;
+  text-align: center;
+  background: var(--color-surface);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+}
+.ficha-precio h2 { font-size: 1.3rem; line-height: 1.25; overflow-wrap: anywhere; }
+.ficha-precio p { color: var(--color-muted); }
+.ficha-monto {
+  margin: 8px 0;
+  font-size: clamp(2.4rem, 13vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-primary-dark);
+  font-variant-numeric: tabular-nums;
+}
+.ficha-falta { border-color: var(--color-border); }
+.ficha-falta .btn { margin-top: 14px; }
+
+/* ===================== CARGA RÁPIDA ===================== */
+.alta-cta .btn-outline { margin-top: 10px; }
+.carga-rapida .modal-header { margin-bottom: 4px; }
+.carga-rapida .field-block { margin-bottom: 14px; }
+.carga-rapida .field-block > label { font-size: 0.95rem; margin-bottom: 6px; }
+.carga-rapida .money-input input { font-size: 1.8rem; padding: 4px 0; min-width: 0; }
+.carga-rapida input[type="date"] { margin-top: 8px; }
+.carga-rapida .field-block > .check-line { display: flex; margin: 0; }
+.carga-codigo { color: var(--color-muted); font-size: 0.88rem; margin-bottom: 10px; }
+.carga-estado {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-size: 0.92rem;
+}
+.carga-estado:empty { display: none; }
+.carga-estado.ok { background: var(--color-success-bg); color: var(--color-success); font-weight: 600; }
+.carga-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lector-marco span { animation: none; top: 50%; }
 }
