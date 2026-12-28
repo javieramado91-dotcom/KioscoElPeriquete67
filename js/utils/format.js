@@ -1,7 +1,7 @@
 // =============================================================
 //  UTILIDADES DE FORMATO
 // -------------------------------------------------------------
-//  Funciones puras y reutilizables 
+//  Funciones puras y reutilizables
 //  para formatear fechas y dinero de forma consistente en todo
 //  el sistema.
 // =============================================================
