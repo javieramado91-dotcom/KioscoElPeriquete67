@@ -203,7 +203,7 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
       <button type="button" class="venta-boton${p.por_peso ? " por-peso" : ""}${encontrados && i === 0 ? " primero" : ""}" data-producto="${escaparHTML(p.id)}">
         <strong>${escaparHTML(p.nombre)}</strong>
         ${encontrados ? `<small>${escaparHTML([p.marca, p.detalle].filter(Boolean).join(" · "))}</small>` : ""}
-        <span><b class="cifra">${formatearMoneda(p.precio)}</b>${p.por_peso ? " x kg" : ""}</span>
+        <span><b class="cifra">${formatearMoneda(p.precio)}</b>${p.por_peso ? " /kg" : ""}</span>
       </button>`).join("") || (encontrados
       ? '<p class="vacio">No hay ninguno con ese nombre. Para cobrarlo igual, escribí el importe.</p>'
       : `<div class="vacio venta-sin-botones"><p>Acá van a estar el pan, los fiambres, la verdura y todo lo que no tiene código, para cobrarlo de un toque.</p>
@@ -305,13 +305,19 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
     atenderCodigo(codigo);
   }, senal);
 
-  $("btnCamara")?.addEventListener("click", async () => {
+  async function usarCamara() {
     for (;;) {
       const codigo = await escanearCodigo({ titulo: "Pasá los productos de a uno", alLeer: agregarPorCodigo });
       if (!codigo || senal.aborted) return;
       await atenderCodigo(codigo); // no estaba: se resuelve y se sigue leyendo
     }
-  });
+  }
+  $("btnCamara")?.addEventListener("click", usarCamara);
+  // Estando acá, el botón amarillo de la barra también lee para la venta.
+  document.querySelector('.barra [data-accion="escanear"]')?.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (!hayCapa()) usarCamara();
+  }, { signal: senal });
   $("btnImporte")?.addEventListener("click", async () => {
     const renglon = await pedirImporte();
     if (renglon && !senal.aborted) agregar(renglon);
