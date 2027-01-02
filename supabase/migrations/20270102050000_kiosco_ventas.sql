@@ -17,7 +17,7 @@ CREATE TABLE kiosco.ventas (
   hecha_en timestamptz NOT NULL,
   total numeric(12, 2) NOT NULL CHECK (total > 0 AND total < 100000000),
   -- Lo vendido, con el nombre y el precio de ese momento:
-  -- [{producto_id, nombre, por_peso, cantidad, precio, importe}]
+  -- [{producto_id, nombre, por_peso, cantidad, precio, importe}]; el importe puede ir redondeado
   renglones jsonb NOT NULL CHECK (jsonb_typeof(renglones) = 'array'),
   cliente_id text,                              -- fue a su cuenta; vacío = cobrada
   descontado jsonb NOT NULL DEFAULT '{}'::jsonb, -- stock que bajó: {producto_id: unidades}

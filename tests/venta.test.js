@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   codigoTicket, gramosPor, importeDe, leerPeso, renglonDe, renglonSuelto, sumarRenglon,
-  textoCantidad, textoPeso, totalDe, vueltos,
+  redondeos, textoCantidad, textoPeso, totalDe, vueltos,
 } from "../js/utils/venta.js";
 
 const jamon = { id: "j", nombre: "Jamón", precio: 12000, por_peso: true };
@@ -58,7 +58,19 @@ test("vuelto para los billetes que puede dar", () => {
   assert.deepEqual(vueltos(7300), [[8000, 700], [10000, 2700], [20000, 12700]]);
   assert.deepEqual(vueltos(20000), []);
   assert.deepEqual(vueltos(10000), [[20000, 10000]]);
-  assert.deepEqual(vueltos(999.5), [[2000, 1000.5], [10000, 9000.5], [20000, 19000.5]]);
+  assert.deepEqual(vueltos(999.5), [[1000, 0.5], [10000, 9000.5], [20000, 19000.5]]);
+  assert.deepEqual(vueltos(4220), [[5000, 780], [10000, 5780], [20000, 15780]]);
+});
+
+test("redondea el importe y deja el peso como se pesó", () => {
+  assert.deepEqual(redondeos(2844), [2800, 2900]);
+  assert.deepEqual(redondeos(2800), []);
+  assert.deepEqual(redondeos(60), [100]);
+  const r = renglonDe(jamon, 237, 2800);
+  assert.equal(r.cantidad, 237);
+  assert.equal(totalDe([r]), 2800);
+  assert.equal(llano(textoCantidad(r)), "237 g a $ 12.000 el kilo, redondeado");
+  assert.equal(llano(textoCantidad(renglonDe(jamon, 167, 2000))), "167 g a $ 12.000 el kilo"); // por plata
 });
 
 test("textos del renglón", () => {

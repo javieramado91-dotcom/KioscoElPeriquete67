@@ -366,6 +366,7 @@ kbd { padding: 1px 8px; border: 1.5px solid currentColor; border-radius: 5px; fo
 .venta-ultimo .cifra { font-size: 1.7rem; line-height: 1; }
 .venta-ultimo button { min-height: 44px; padding: 0 4px; font-weight: 600; text-decoration: underline; }
 .venta-ultimo.producto { background: var(--amarillo); color: var(--tinta); }
+#ticket.abierto .venta-ultimo.producto { display: none; }
 .venta-ultimo.listo { background: var(--verde-suave); color: var(--verde); }
 .venta-ultimo > .ico { width: 1.8rem; height: 1.8rem; }
 .venta-renglones { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 6px 0; }
@@ -403,10 +404,15 @@ kbd { padding: 1px 8px; border: 1.5px solid currentColor; border-radius: 5px; fo
 .teclado-campo > span:first-child { display: block; margin-bottom: 4px; font-weight: 600; }
 .teclado-campo.activo .money-input { outline: 3px solid var(--tinta); outline-offset: -1px; }
 .teclado-campo small { font-weight: 400; color: var(--tinta-suave); }
-.teclado-pista { min-height: 1.5em; margin: 6px 0; font-weight: 600; font-size: 1.1rem; }
+.teclado-pista { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: 6px 0; font-weight: 600; font-size: 1.1rem; line-height: 1.2; }
+.teclado-pista small { display: block; font-weight: 400; font-size: .85rem; color: var(--tinta-suave); }
+.teclado-redondeos { display: flex; gap: 8px; }
+.teclado-redondeos .chip { min-height: 44px; background: var(--fondo); box-shadow: none; font-weight: 600; font-size: 1rem; white-space: nowrap; }
 .teclado-pista.mal { color: var(--rojo-oscuro); }
 .teclas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; user-select: none; }
 .teclas button { min-height: 54px; border-radius: var(--radio-chico); background: var(--fondo); font: 600 1.7rem var(--cartel); }
+/* Celulares bajos: el botón Agregar tiene que quedar a la vista. */
+@media (max-height: 700px) { .teclas button { min-height: 44px; } .teclado-atajos .chip { min-height: 40px; } }
 .teclas button:active { background: var(--linea); }
 .teclado .casilla { margin-bottom: 8px; }
 .teclado .btn-suave { width: 100%; margin-bottom: 10px; }
