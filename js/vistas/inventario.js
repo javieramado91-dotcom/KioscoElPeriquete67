@@ -19,18 +19,20 @@
 // =============================================================
 
 import { icono } from "../nucleo/iconos.js";
-import { crearModal } from "../nucleo/capa.js";
+import { crearModal, hayCapa } from "../nucleo/capa.js";
 import { avisar, preguntar, textoError } from "../nucleo/avisos.js";
 import {
   listarProductos,
   agregarProducto,
   actualizarProducto,
+  buscarEnListaPorCodigo,
   eliminarProducto,
   filtrarPorTexto,
   filtrarPorRubro,
 } from "../services/productos.service.js";
 import { buscarPorCodigoBarras } from "../services/catalogo.service.js";
-import { escanearCodigo } from "../components/scanner.js";
+import { leerCodigo } from "../components/lector.js";
+import { alPasarPistola } from "../nucleo/pistola.js";
 import { cargarEscaneando } from "../components/alta-rapida.js";
 import { contenidoProducto, controlaVencimiento, opcionesRubro } from "../components/producto.js";
 import { formatearMoneda, montoEditable, parsearMonto } from "../utils/format.js";
@@ -50,7 +52,7 @@ const PASOS = [
 ];
 const TOTAL = PASOS.length;
 
-export function montar({ raiz, $, user, admin, datos }) {
+export function montar({ raiz, $, user, admin, datos, senal }) {
   raiz.innerHTML = `
     <div class="acciones">
       <button type="button" class="btn btn-principal btn-grande" id="btnEscaneando">${icono("escanear")} Cargar escaneando</button>
@@ -167,6 +169,7 @@ export function montar({ raiz, $, user, admin, datos }) {
 
   let productos = [];
   let editandoId = null;
+  let editSucio = false; // ¿cambió algo desde que se abrió?
 
   // =====================================================
   //  ASISTENTE DE ALTA (wizard)
@@ -191,11 +194,13 @@ export function montar({ raiz, $, user, admin, datos }) {
   btnAbrirAlta.addEventListener("click", abrirWizard);
 
   // Carga rápida: escanear → precio → guardar → siguiente.
-  $("btnEscaneando").addEventListener("click", async () => {
+  $("btnEscaneando").addEventListener("click", () => cargarVarios());
+  async function cargarVarios(codigo = null) {
     let cuantos = 0;
     await cargarEscaneando({
       productos,
       uid: user.id,
+      codigo,
       alGuardar: (p) => {
         cuantos++;
         productos.push(p);
@@ -205,7 +210,26 @@ export function montar({ raiz, $, user, admin, datos }) {
     if (!cuantos) return;
     avisar(cuantos === 1 ? "Cargaste 1 producto." : `Cargaste ${cuantos} productos.`);
     await cargar();
-  });
+  }
+
+  // Pistola: si el producto está, se abre para corregirlo; si falta, se carga.
+  alPasarPistola((codigo) => {
+    const [p] = buscarEnListaPorCodigo(productos, codigo);
+    if ($("modalAlta").classList.contains("abierto")) {
+      if (PASOS[paso].tipo !== "codigo") return false;
+      usarCodigoEnWizard(codigo);
+    } else if (editandoId) {
+      if (p?.id === editandoId) return;
+      if (!p && !editCodigo.value.trim()) {
+        editCodigo.value = codigo;
+        editSucio = true;
+        avisar("Código agregado. Falta guardar los cambios.");
+      } else if (p && !editSucio) abrirEditar(p);
+      else avisar("Primero guardá o cerrá este producto.", "error");
+    } else if (hayCapa()) return false;
+    else if (p) abrirEditar(p);
+    else cargarVarios(codigo);
+  }, senal);
 
   function mostrarWizMsg(texto) {
     wizMsg.textContent = texto || "";
@@ -341,8 +365,10 @@ export function montar({ raiz, $, user, admin, datos }) {
   wizAtras.addEventListener("click", retroceder);
 
   async function escanearEnWizard() {
-    const codigo = await escanearCodigo();
-    if (!codigo) return;
+    const codigo = await leerCodigo();
+    if (codigo) await usarCodigoEnWizard(codigo);
+  }
+  async function usarCodigoEnWizard(codigo) {
     borrador.codigo = codigo;
     const inp = $("wizInput");
     if (inp) inp.value = codigo;
@@ -402,6 +428,7 @@ export function montar({ raiz, $, user, admin, datos }) {
   // =====================================================
   function abrirEditar(p) {
     editandoId = p.id;
+    editSucio = false;
     editCodigo.value = p.codigo_barras || "";
     editNombre.value = p.nombre || "";
     editMarca.value = p.marca || "";
@@ -416,13 +443,17 @@ export function montar({ raiz, $, user, admin, datos }) {
     editMsg.className = "message";
     modalEditar.abrir();
   }
+  formEditar.addEventListener("input", () => { editSucio = true; });
   editTieneVenc.addEventListener("change", () => {
     editBloqueVenc.hidden = !editTieneVenc.checked;
     if (!editTieneVenc.checked) editFechaVenc.value = "";
   });
   btnEditarEscanear.addEventListener("click", async () => {
-    const codigo = await escanearCodigo();
-    if (codigo) editCodigo.value = codigo;
+    const codigo = await leerCodigo();
+    if (codigo) {
+      editCodigo.value = codigo;
+      editSucio = true;
+    }
   });
 
   formEditar.addEventListener("submit", async (e) => {

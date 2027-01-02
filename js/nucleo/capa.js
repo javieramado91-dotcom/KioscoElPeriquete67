@@ -19,6 +19,9 @@ export function alVolver(cerrar) {
   return () => document.removeEventListener("keydown", alTeclear);
 }
 
+/** ¿Hay alguna ventana, pregunta o cámara abierta encima de la sección? */
+export const hayCapa = () => Boolean(document.querySelector(".modal-overlay.abierto, .lector, dialog[open]"));
+
 /** Maneja un `.modal-overlay` que ya está en la página. */
 export function crearModal(overlay, { alCerrar } = {}) {
   let soltar = null;

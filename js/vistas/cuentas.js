@@ -12,14 +12,12 @@ import { icono } from "../nucleo/iconos.js";
 import { crearModal } from "../nucleo/capa.js";
 import { avisar, preguntar, textoError } from "../nucleo/avisos.js";
 import {
-  listarClientes,
+  listarCuentas,
   agregarCliente,
   actualizarCliente,
   eliminarCliente,
-  listarMovimientos,
   agregarMovimiento,
   eliminarMovimiento,
-  listarNotas,
   agregarNota,
   actualizarNota,
   eliminarNota,
@@ -55,7 +53,7 @@ function waLink(telefono, texto) {
   return `https://wa.me/${d}?text=${encodeURIComponent(texto)}`;
 }
 
-export function montar({ raiz, $, user, admin, datos }) {
+export function montar({ raiz, $, user, admin, datos, accion }) {
   raiz.innerHTML = `
     <section class="numeros tres">
       <div class="numero vencido ancho"><span>Total a cobrar</span><strong class="cifra" id="cTotal">$ 0</strong></div>
@@ -123,6 +121,7 @@ export function montar({ raiz, $, user, admin, datos }) {
           </div>
           <button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">${icono("cerrar")}</button>
         </div>
+        <div class="detalle-cuenta">
         <div class="cuenta-saldo" id="detSaldoBox">
           <span>Saldo actual</span>
           <strong class="cifra" id="detSaldo">$ 0</strong>
@@ -161,10 +160,13 @@ export function montar({ raiz, $, user, admin, datos }) {
         </div>
         <div id="listaNotas" class="pizarra-lista"></div>
         <p id="notasVacio" class="ayuda" hidden>Sin novedades anotadas.</p>
+        </div>
 
+        <div class="detalle-historial">
         <h3 class="subtitulo">Historial</h3>
         <ul class="lista" id="listaMovimientos"></ul>
         <p id="movVacio" class="ayuda" hidden>Sin movimientos todavía.</p>
+        </div>
 
         <div class="modal-acciones">
           <button type="button" class="btn btn-suave" id="btnEditarCliente">${icono("editar")} Editar datos</button>
@@ -556,13 +558,18 @@ export function montar({ raiz, $, user, admin, datos }) {
     return notas.filter((n) => n.cliente_id === clienteId && !n.hecho).length;
   }
 
-  const traerTodo = () => Promise.all([listarClientes(), listarMovimientos(), listarNotas()]);
+  // Si se tocó un cliente en el Inicio, se abre su cuenta apenas están los datos.
+  let abrirAlLlegar = accion?.startsWith("cliente:") ? accion.slice(8) : null;
 
   function cargar(refrescar = true) {
-    return datos("cuentas", traerTodo, (todo) => {
+    return datos("cuentas", listarCuentas, (todo) => {
       [clientes, movimientos, notas] = todo;
       calcularStats();
       render();
+      if (abrirAlLlegar) {
+        abrirDetalle(abrirAlLlegar);
+        abrirAlLlegar = null;
+      }
     }, refrescar);
   }
   return cargar(false);

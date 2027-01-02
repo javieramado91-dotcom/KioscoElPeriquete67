@@ -15,6 +15,17 @@ export function controlaVencimiento(p) {
     || (p.tiene_vencimiento == null && (!!p.fecha_vencimiento || p.perecedero === true));
 }
 
+/** El cartel de la góndola: nombre y precio enorme. */
+export const fichaPrecio = (p) => `
+  <article class="ficha-precio">
+    <h2>${escaparHTML(p.nombre)}</h2>
+    <div class="ficha-cuerpo">
+      <p>${escaparHTML(descripcion(p))}</p>
+      <div class="ficha-monto cifra">${formatearMoneda(p.precio)}</div>
+      <p>${p.cantidad > 0 ? `Quedan ${p.cantidad} en stock` : "Sin stock cargado"}</p>
+    </div>
+  </article>`;
+
 /** Interior de la fila. `conVencimiento` agrega el estado si vence en 30 días o ya venció. */
 export function contenidoProducto(p, { conVencimiento = false } = {}) {
   let vence = "";

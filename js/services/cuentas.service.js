@@ -128,6 +128,9 @@ export async function eliminarNota(id) {
   return exigirFila(fila);
 }
 
+/** Todo lo de cuentas junto. Inicio y Cuentas comparten la misma copia guardada ("cuentas"). */
+export const listarCuentas = () => Promise.all([listarClientes(), listarMovimientos(), listarNotas()]);
+
 export function calcularSaldos(movimientos) {
   const saldos = {};
   movimientos.forEach((m) => {

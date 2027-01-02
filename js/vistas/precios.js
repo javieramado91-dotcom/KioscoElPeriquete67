@@ -2,8 +2,8 @@
 //  CONSULTA DE PRECIOS
 // -------------------------------------------------------------
 //  Tres formas de encontrar el precio de un producto:
-//   1. Escaneando el código de barras (cámara, o lector USB /
-//      Bluetooth: escribe el código en el buscador y da Enter).
+//   1. Escaneando el código de barras: con la pistola en la PC
+//      (nucleo/pistola.js) o con la cámara en el celular.
 //   2. Escribiendo el nombre, la marca o el código.
 //   3. Filtrando por rubro.
 //  Si el código no está cargado, se puede cargar en el momento.
@@ -18,19 +18,24 @@ import {
   buscarEnListaPorCodigo,
 } from "../services/productos.service.js";
 import { escanearCodigo } from "../components/scanner.js";
+import { alPasarPistola, usaPistola } from "../nucleo/pistola.js";
+import { hayCapa } from "../nucleo/capa.js";
 import { cargarEscaneando } from "../components/alta-rapida.js";
-import { contenidoProducto, descripcion, opcionesRubro } from "../components/producto.js";
-import { formatearMoneda } from "../utils/format.js";
+import { contenidoProducto, fichaPrecio, opcionesRubro } from "../components/producto.js";
+import { enPC } from "../utils/pantalla.js";
 import { limpiarCodigo, pareceCodigo } from "../utils/codigos.js";
 import { escaparHTML } from "../utils/html.js";
 
 export function montar({ raiz, $, user, datos, senal, accion }) {
+  const pistola = usaPistola();
   raiz.innerHTML = `
-    <button type="button" class="btn btn-principal btn-grande" id="btnCodigo">${icono("escanear")} <span>Escanear producto</span></button>
+    ${pistola
+      ? `<button type="button" class="btn btn-suave" id="btnCodigo">${icono("camara")} Usar la cámara</button>`
+      : `<button type="button" class="btn btn-principal btn-grande" id="btnCodigo">${icono("escanear")} <span>Escanear producto</span></button>`}
     <section id="ficha" aria-live="polite"></section>
     <div class="filtros">
       <label class="buscador">${icono("buscar")}
-        <input type="search" id="buscador" autocomplete="off" enterkeyhint="search" aria-label="Buscar producto" placeholder="Buscar por nombre" /></label>
+        <input type="search" id="buscador" autocomplete="off" enterkeyhint="search" aria-label="Buscar producto" placeholder="${pistola ? "Pasá la pistola o escribí el nombre" : "Buscar por nombre"}" /></label>
       <select id="filtroRubro" aria-label="Rubro"><option value="todos">Todos los rubros</option>${opcionesRubro()}</select>
     </div>
     <ul class="lista" id="resultados"></ul>
@@ -54,15 +59,7 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
     filtroRubro.value = "todos";
     listar([], false);
     if (encontrados.length) {
-      ficha.innerHTML = encontrados.map((p) => `
-        <article class="ficha-precio">
-          <h2>${escaparHTML(p.nombre)}</h2>
-          <div class="ficha-cuerpo">
-            <p>${escaparHTML(descripcion(p))}</p>
-            <div class="ficha-monto cifra">${formatearMoneda(p.precio)}</div>
-            <p>${p.cantidad > 0 ? `Quedan ${p.cantidad} en stock` : "Sin stock cargado"}</p>
-          </div>
-        </article>`).join("");
+      ficha.innerHTML = encontrados.map(fichaPrecio).join("");
     } else {
       ficha.innerHTML = `
         <article class="tarjeta ficha-falta">
@@ -72,7 +69,7 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
         </article>`;
       $("btnCargar").addEventListener("click", () => cargar(codigo));
     }
-    $("btnCodigo").querySelector("span").textContent = "Escanear otro";
+    if (!pistola) $("btnCodigo").querySelector("span").textContent = "Escanear otro";
   }
 
   async function cargar(codigo) {
@@ -109,6 +106,10 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
     if (codigo) await buscarCodigo(codigo);
   }
   $("btnCodigo").addEventListener("click", escanear);
+  alPasarPistola((codigo) => {
+    if (hayCapa()) return false;
+    buscarCodigo(codigo);
+  }, senal);
 
   function aplicarBusqueda() {
     ficha.innerHTML = "";
@@ -141,4 +142,6 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
   traer(false);
 
   if (accion === "escanear") escanear();
+  else if (accion?.startsWith("codigo:")) buscarCodigo(accion.slice(7));
+  else if (enPC()) buscador.focus();
 }

@@ -3,10 +3,12 @@
 
 import { icono } from "../nucleo/iconos.js";
 import { textoError } from "../nucleo/avisos.js";
-import { registrarGanancia } from "../services/ganancias.service.js";
+import { ultimosDias } from "../components/ultimos-dias.js";
+import { alEstarEnPC } from "../utils/pantalla.js";
+import { listarGanancias, registrarGanancia } from "../services/ganancias.service.js";
 import { hoyISO, formatearMoneda, fechaFriendly, parsearMonto } from "../utils/format.js";
 
-export function montar({ raiz, $, user }) {
+export function montar({ raiz, $, user, datos, senal }) {
   raiz.innerHTML = `
     <form id="formGanancia" class="tarjeta formulario" novalidate>
       <div class="campo">
@@ -38,6 +40,11 @@ export function montar({ raiz, $, user }) {
       <p id="successFecha"></p>
       <button type="button" class="btn btn-principal btn-grande" id="btnOtro">Cargar otro día</button>
       <a href="estadisticas.html" data-seccion="estadisticas" class="btn btn-suave">Ver estadísticas</a>
+    </section>
+
+    <section class="panel solo-pc">
+      <h2 class="subtitulo">Últimos 14 días</h2>
+      <div id="dias"></div>
     </section>`;
 
   const form = $("formGanancia");
@@ -62,6 +69,15 @@ export function montar({ raiz, $, user }) {
   }
   limpiar();
 
+  // En la PC, al lado se ve lo ya cargado y qué días faltan.
+  let mostrarDias = () => {};
+  alEstarEnPC(() => {
+    mostrarDias = (refrescar) => datos("ganancias", listarGanancias, (lista) => {
+      $("dias").innerHTML = ultimosDias(lista, 14);
+    }, refrescar);
+    mostrarDias(false);
+  }, senal);
+
   fecha.addEventListener("change", mostrarFecha);
   monto.addEventListener("input", () => {
     const n = parsearMonto(monto.value);
@@ -83,6 +99,7 @@ export function montar({ raiz, $, user }) {
       $("successFecha").textContent = fechaFriendly(fecha.value);
       form.hidden = true;
       $("successPanel").hidden = false;
+      mostrarDias(true);
     } catch (err) {
       // Caso típico: ya existe una ganancia para ese día.
       mostrarError(err?.message?.startsWith("Ya existe") ? err.message : textoError(err));

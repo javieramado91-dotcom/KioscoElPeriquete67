@@ -2,7 +2,7 @@
 
 > **Leé esto primero al empezar cada sesión.** Resume qué es el proyecto, cómo está
 > hecho, cómo se publica y todo lo construido hasta hoy.
-> **Última actualización: 2026-12-28.**
+> **Última actualización: 2027-01-01.**
 
 > **Migración terminada:** consultar `MIGRACION_FIREBASE_SUPABASE.md`.
 > Producción usa Supabase tanto para Authentication como para los datos del
@@ -56,10 +56,12 @@ pages/                -> una página por sección; todas cargan js/app.js
 js/app.js             -> marco (encabezado, menú) y cambio de sección SIN recargar
 js/vistas/            -> una sección por archivo; exporta montar(ctx)
 js/nucleo/            -> sesion, datos (copia local + actualización), avisos (mensajes y
-                         confirmaciones), capa (ventanas y botón "atrás"), iconos
-js/components/        -> scanner (lector), alta-rapida (carga escaneando), producto (fila)
+                         confirmaciones), capa (ventanas y botón "atrás"), pistola (lector USB), iconos
+js/components/        -> lector (pide un código: pistola en la PC, cámara en el celular), scanner (cámara),
+                         alta-rapida (carga escaneando), producto (fila y cartel), cartel (precio flotante),
+                         consulta-precio y ultimos-dias (Inicio en la PC)
 js/services/          -> acceso a Supabase y al catálogo gratuito de códigos
-js/utils/             -> format, codigos, rubros, vencimientos, feriados, html (escaparHTML)
+js/utils/             -> format, codigos, rubros, vencimientos, feriados, html (escaparHTML), pantalla (¿es PC?)
 js/vendor/            -> librerías de terceros en copia local (ver LEEME.md)
 js/supabase/          -> cliente Supabase para auth y schema kiosco
 css/estilos.css       -> todos los estilos; los colores son variables al principio
@@ -81,14 +83,15 @@ firebase/             -> referencia histórica y rollback; no se carga en produc
 ## 4. Módulos hechos
 
 1. **Login** (`index.html` + `js/login.js`) — Supabase Auth, con recuperación de contraseña.
-2. **Inicio** — lo que entró hoy y en el mes, productos por vencer y accesos.
+2. **Inicio** — lo que entró hoy y en el mes, productos por vencer y accesos. En la PC, en lugar de
+   los accesos: consulta de precios, últimos 7 días y quién debe.
 3. **Ganancias** — carga diaria de lo que entró (1 registro por día, id = fecha).
 4. **Stock** (`inventario`) — dos formas de cargar: **escaneando** (`components/alta-rapida.js`:
    escanear → una pantalla con lo que falte → guardar → siguiente) y **paso a paso** (asistente de
    8 pasos). Los datos se completan, si están, desde bases públicas gratuitas por código
    (Open Food / Beauty / Products Facts). El precio lo pone siempre Javier. Tocar un producto lo
    edita; eliminar está adentro (solo admin).
-5. **Precios** — escaneando, por texto o con lector USB (código + Enter). Si el código no está, se
+5. **Precios** — con la cámara, por texto o con la pistola. Si el código no está, se
    carga en el momento. El botón amarillo del medio abre directo la cámara, igual que
    `precios.html?escanear=1`.
 6. **Vencimientos** — agrupa por estado y ordena por rubro, con filtro y resumen.
@@ -100,6 +103,13 @@ firebase/             -> referencia histórica y rollback; no se carga en produc
 demás, la copia local de `js/vendor/`. Exige dos lecturas iguales y dígito de control válido. Si la
 cámara falla explica por qué y deja usar una foto o escribir el código. Los códigos se comparan con
 `js/utils/codigos.js` (UPC y EAN con 0 adelante son el mismo).
+
+**Pistola lectora** (`nucleo/pistola.js`, solo en equipos con mouse): reconoce la ráfaga de teclas en
+cualquier pantalla, sin hacer clic antes, termine en Enter, Tab o nada. Deja como estaba el campo
+enfocado y nunca guarda ni confirma. Inicio y Precios muestran el precio; Stock abre el producto o lo
+carga si falta; en el resto (o con una ventana abierta) el precio sale en un cartel flotante. Para
+que una pantalla la atienda distinto: `alPasarPistola(fn, ctx.senal)`; si `fn` devuelve `false`, sigue
+el anterior. Para pedir un código usar `leerCodigo()` de `components/lector.js`, no la cámara directo.
 
 **Instalable:** `manifest.webmanifest` permite agregarlo a la pantalla de inicio del celular.
 
@@ -118,6 +128,9 @@ cámara falla explica por qué y deja usar una foto o escribir el código. Los c
 - Los colores salen del logo: **negro, rojo y amarillo**. El amarillo se reserva para lo que hay que
   mirar primero: el botón de escanear, lo que entró hoy y el **cartel del precio**.
 - Títulos y números en Barlow Condensed (copia local); el resto, la letra del celular.
+- **PC (desde 900 px):** todo está en el bloque "PANTALLA DE PC" al final de `css/estilos.css`, con
+  medidas en `rem` porque la letra crece con la ventana. El celular no usa nada de ese bloque. Lo que
+  va en un solo lado lleva `solo-pc` o `solo-celular`. Una tarjeta nueva del Inicio es un `.panel`.
 - Íconos de línea en `js/nucleo/iconos.js`. No usar emojis en la pantalla.
 - Los estados de vencimiento (`.estado-*`) siempre llevan texto, no solo color.
 

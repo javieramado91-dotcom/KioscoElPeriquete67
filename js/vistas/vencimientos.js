@@ -29,7 +29,7 @@ export function montar({ raiz, $, datos }) {
         <input type="search" id="buscador" autocomplete="off" aria-label="Buscar producto" placeholder="Buscar producto" /></label>
       <select id="filtroRubro" aria-label="Rubro"><option value="todos">Todos los rubros</option>${opcionesRubro()}</select>
     </div>
-    <div id="secciones"><div class="fila-espera"></div></div>
+    <div id="secciones" class="grupos"><div class="fila-espera"></div></div>
     <p id="vacio" class="vacio" hidden>No hay productos con vencimiento para mostrar. Al cargar un producto en Stock, marcá que tiene fecha de vencimiento.</p>`;
 
   let controlados = [];
@@ -50,7 +50,7 @@ export function montar({ raiz, $, datos }) {
       const grupo = items.filter(({ e }) => e.clave === clave).sort((a, b) =>
         (a.p.rubro || "Otros").localeCompare(b.p.rubro || "Otros") || (a.e.dias ?? 9e9) - (b.e.dias ?? 9e9));
       if (!grupo.length) return "";
-      return `
+      return `<section class="grupo">
         <h2 class="subtitulo">${titulo} <span class="cuenta">${grupo.length}</span></h2>
         <ul class="lista">${grupo.map(({ p, e }) => `
           <li class="fila venc-item">
@@ -62,7 +62,7 @@ export function montar({ raiz, $, datos }) {
               <span class="estado estado-${e.clave}">${textoDias(e.dias)}</span>
               <span>${p.fecha_vencimiento ? fechaLegible(p.fecha_vencimiento) : ""}</span>
             </div>
-          </li>`).join("")}</ul>`;
+          </li>`).join("")}</ul></section>`;
     }).join("");
   }
 

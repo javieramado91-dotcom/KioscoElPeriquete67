@@ -5,7 +5,7 @@
    amarillo. El amarillo se reserva para lo que hay que mirar
    primero: el botón de escanear y el cartel del precio.
    Orden: tokens · base · marco · controles · listas · tarjetas ·
-   ventanas · secciones · lector · login.
+   ventanas · secciones · lector · login · pantalla de PC.
    ============================================================= */
 
 @font-face {
@@ -47,7 +47,7 @@
   --radio-chico: 7px;
   --alto-barra: 64px;
   --alto-encabezado: 56px;
-  --ancho-lateral: 232px;
+  --ancho-lateral: 14.5rem;
 }
 
 /* ---------- BASE ---------- */
@@ -112,25 +112,7 @@ h1, h2, h3 { font-family: var(--cartel); font-weight: 600; line-height: 1.15; te
 }
 .barra-link:active .ico { transform: scale(0.93); }
 
-.lateral { display: none; }
-@media (min-width: 900px) {
-  .barra { display: none; }
-  .encabezado { position: static; height: 76px; margin-left: var(--ancho-lateral); padding: 0 32px; background: transparent; color: var(--tinta); }
-  .encabezado .logo, .encabezado-salir { display: none; }
-  .encabezado h1 { font-size: 2rem; }
-  #content { margin: 0 0 0 var(--ancho-lateral); padding: 0 32px 48px; max-width: 924px; }
-  .lateral {
-    position: fixed; inset: 0 auto 0 0; width: var(--ancho-lateral);
-    display: flex; flex-direction: column; gap: 18px; padding: 20px 12px;
-    background: var(--papel); border-right: 1px solid var(--linea);
-  }
-  .lateral .logo { margin: 0 auto; }
-  .lateral nav { flex: 1; overflow-y: auto; }
-  .lateral-link { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: var(--radio-chico); }
-  .lateral-link:hover { background: var(--fondo); }
-  .lateral-link[aria-current] { background: var(--rojo); color: #fff; font-weight: 600; }
-  .lateral-pie { display: grid; gap: 8px; padding: 0 4px; }
-}
+.lateral, .encabezado-fecha, .solo-pc { display: none; } /* ver PANTALLA DE PC, al final */
 
 /* ---------- BOTONES Y CAMPOS ---------- */
 .btn {
@@ -410,6 +392,16 @@ button.fila:active { background: var(--fondo); }
 .lector-opciones > * { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 50px; padding: 6px; border-radius: var(--radio-chico); background: rgba(255, 255, 255, 0.17); font-weight: 600; font-size: 0.93rem; cursor: pointer; }
 .lector-opciones .activo { background: var(--amarillo); color: var(--tinta); }
 
+/* ---------- PISTOLA LECTORA (equipos con mouse) ---------- */
+/* Cartel con el precio, encima de cualquier sección */
+.cartel { position: fixed; z-index: 85; top: 1.2rem; left: 50%; translate: -50% 0; width: min(46rem, 92vw); border-radius: var(--radio); box-shadow: 0 0 0 5px var(--papel), 0 18px 60px rgba(26, 21, 19, 0.45); }
+.cartel .modal-cerrar { position: absolute; top: 6px; right: 6px; margin: 0; background: var(--papel); }
+.cartel .ficha-monto.cifra { font-size: 5.6rem; }
+.pistola-espera { display: grid; justify-items: center; gap: 0.6rem; margin-bottom: 1.1rem; padding: 1.6rem 1rem; border-radius: var(--radio); background: var(--amarillo); text-align: center; font-weight: 600; }
+.pistola-espera .ico { width: 3.6rem; height: 3.6rem; }
+.con-pistola .ver-mas { margin-top: 0.6rem; color: var(--tinta-suave); }
+.con-pistola .modal-header { margin-bottom: 0.9rem; }
+
 /* ---------- LOGIN ---------- */
 .login-page { display: grid; place-items: center; padding: 24px 20px; background: var(--rojo); }
 .login-card { width: min(100%, 390px); padding: 26px 22px; background: var(--papel); border-radius: 16px; }
@@ -420,6 +412,178 @@ button.fila:active { background: var(--fondo); }
 .login-card .btn-suave { margin-top: 8px; box-shadow: none; }
 .login-foot { margin-top: 14px; text-align: center; font-size: 0.9rem; color: var(--tinta-suave); }
 .login-foot a { text-decoration: underline; }
+
+/* ---------- PANTALLA DE PC ----------
+   Todo lo que cambia con el menú lateral está acá. El celular no usa nada
+   de este bloque. El ancho es el mismo de js/utils/pantalla.js.
+   La letra crece con la ventana para leerse desde el mostrador. */
+@media (min-width: 900px) {
+  :root { font-size: clamp(16px, 9px + 0.62vw, 21px); --alto-encabezado: 4.6rem; --margen: clamp(20px, 2.2vw, 44px); --hueco: clamp(14px, 1.3vw, 24px); }
+  body { font-size: 1rem; }
+  input, select, textarea { font-size: 1rem; min-height: 2.9rem; }
+  .btn { min-height: 2.9rem; }
+  .barra, .solo-celular { display: none; }
+  .solo-pc { display: block; }
+
+  /* Marco */
+  .encabezado { position: static; height: var(--alto-encabezado); margin-left: var(--ancho-lateral); padding: 0 var(--margen); background: transparent; color: var(--tinta); }
+  .encabezado .logo, .encabezado-salir { display: none; }
+  .encabezado h1 { font-size: 2.1rem; }
+  .encabezado-fecha { display: block; color: var(--tinta-suave); }
+  #content { margin: 0 0 0 var(--ancho-lateral); padding: 0 var(--margen) var(--margen); max-width: none; }
+  .lateral {
+    position: fixed; inset: 0 auto 0 0; width: var(--ancho-lateral);
+    display: flex; flex-direction: column; gap: 1rem; padding: 1.1rem 0.75rem;
+    background: var(--papel); border-right: 1px solid var(--linea);
+  }
+  .lateral .logo { width: 7.6rem; height: 7.6rem; margin: -0.6rem auto; }
+  .lateral nav { flex: 1; overflow-y: auto; }
+  .lateral-link { display: flex; align-items: center; gap: 0.75rem; padding: 0.68rem 0.75rem; border-radius: var(--radio-chico); }
+  .lateral-link:hover { background: var(--fondo); }
+  .lateral-link[aria-current] { background: var(--rojo); color: #fff; font-weight: 600; }
+  .lateral-pie { display: grid; gap: 8px; padding: 0 4px; }
+  .cartel { left: calc(50% + var(--ancho-lateral) / 2); width: min(46rem, 66vw); }
+  .aviso-flotante { left: calc(50% + var(--ancho-lateral) / 2); bottom: 28px; }
+
+  /* Listas largas: en dos o tres columnas, así el precio queda cerca del nombre. */
+  .vista > .lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(25rem, 1fr)); }
+  .vista > .lista > li { border-top: none; box-shadow: 0 0 0 0.5px var(--linea); }
+  .vista > .lista > li > .fila { height: 100%; }
+  .fila { padding: 0.6rem 1rem; }
+  .fila-numero .cifra { font-size: 1.55rem; }
+  .panel { padding: 1rem 1.1rem; background: var(--papel); border-radius: var(--radio); }
+  .panel .subtitulo { margin: 0 0 0.5rem; justify-content: space-between; font-size: 1.45rem; }
+  .panel .fila { padding-left: 0; padding-right: 0; min-height: 3.2rem; }
+  .panel .fila > .cifra { font-size: 1.35rem; }
+  .panel .subtitulo .cifra { font-size: 1.6rem; }
+  .panel a.fila:hover strong:first-child { text-decoration: underline; }
+  .panel .todo-bien { padding: 0.75rem 0; }
+
+  /* Botones y filtros en un solo renglón */
+  .filtros { margin-bottom: 0; grid-template-columns: 1fr 14rem; gap: 10px; }
+  .vista-precios, .vista-inventario, .vista-cuentas { display: grid; grid-template-columns: 1fr auto; gap: var(--hueco) 10px; align-items: center; }
+  .vista-precios > *, .vista-inventario > *, .vista-cuentas > * { grid-column: 1 / -1; margin: 0; }
+  .vista-precios > .filtros, .vista-inventario > .filtros, .vista-cuentas > .filtros { grid-column: 1; }
+  .vista-precios > #btnCodigo, .vista-inventario > .acciones, .vista-cuentas > .acciones { grid-column: 2; grid-row: 1; width: auto; }
+  .vista-cuentas > .filtros, .vista-cuentas > .acciones, #ficha { grid-row: 2; }
+  .vista-precios > .filtros { grid-row: 1; }
+  .vista-precios > section:empty { display: none; }
+  .acciones { grid-auto-flow: column; }
+  .acciones .btn-grande, .vista-precios > .btn-grande { min-height: 2.9rem; font-size: 1rem; }
+  .vista-precios > .btn-grande { margin: 0; }
+  .vista-precios > .btn-grande .ico { width: 1.35em; height: 1.35em; }
+  .vista-precios .buscador input { min-height: 3.6rem; font-size: 1.25rem; }
+  .vista-precios .filtros select, .vista-precios > #btnCodigo { min-height: 3.6rem; }
+  .numeros.tres { grid-template-columns: 2fr 1fr 1fr; }
+  .numeros.tres .ancho { grid-column: auto; }
+  .numero { padding: 0.8rem 1.1rem; }
+  .numero .cifra, .numero.ancho .cifra { font-size: 2.2rem; }
+
+  /* Cartel del precio: nombre a la izquierda, número enorme a la derecha */
+  .ficha-precio { display: grid; grid-template-columns: 1fr 1.2fr; text-align: left; }
+  .ficha-precio + .ficha-precio { margin-top: var(--hueco); }
+  .ficha-precio h2 { display: grid; align-items: center; padding: 1.4rem 1.8rem; font-size: 2.6rem; }
+  .ficha-cuerpo { padding: 1.2rem 1.8rem; font-size: 1.15rem; }
+  .ficha-monto.cifra { font-size: 7rem; }
+  .ficha-precio, .ficha-falta { margin-bottom: 0; }
+  .ficha-falta .btn-grande { width: auto; }
+
+  /* Inicio */
+  .saludo { display: none; }
+  .vista-inicio {
+    display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: auto; gap: var(--hueco);
+    min-height: calc(100dvh - var(--alto-encabezado) - var(--margen));
+  }
+  .consulta { position: relative; z-index: 5; grid-column: 1 / -1; display: flex; flex-direction: column; justify-content: center; padding: 1.2rem 1.3rem; background: var(--amarillo); border-radius: var(--radio); }
+  .consulta h2 { margin-bottom: 0.7rem; font-size: 1.7rem; }
+  .consulta-fila { position: relative; display: flex; gap: 10px; }
+  .consulta > p { margin-top: 0.7rem; }
+  .consulta .buscador { flex: 1; }
+  .consulta .buscador input { min-height: 3.9rem; font-size: 1.35rem; padding-left: 3.1rem; border-color: var(--tinta); }
+  .consulta .buscador .ico { left: 1rem; }
+  .consulta .btn { min-height: 3.9rem; }
+  .consulta-lista {
+    position: absolute; inset: calc(100% + 6px) 0 auto; overflow: hidden;
+    background: var(--papel); border: 2px solid var(--tinta); border-radius: var(--radio);
+  }
+  .consulta-lista li { display: flex; align-items: center; gap: 1rem; padding: 0.7rem 1.2rem; }
+  .consulta-lista li + li { border-top: 1px solid var(--linea); }
+  .consulta-lista li strong { font-size: 1.15rem; }
+  .consulta-lista li .cifra { font-size: 2.3rem; line-height: 1.1; }
+  .consulta-lista li:only-child { padding: 1.1rem 1.2rem; }
+  .consulta-lista li:only-child strong { font-size: 1.5rem; }
+  .consulta-lista li:only-child .cifra { font-size: 4.4rem; line-height: 1; }
+  .consulta-lista .ayuda { padding: 0.7rem 1.2rem; border-top: 1px solid var(--linea); }
+  .consulta-lista .ver-mas { min-height: 0; margin-left: 0.5rem; }
+  .caja-hoy { align-content: center; padding: 1.1rem 1.3rem; }
+  .caja-hoy-dia .cifra { font-size: 3.5rem; }
+  .caja-hoy.falta .caja-hoy-dia .cifra { font-size: 2.5rem; }
+  .caja-hoy-mes .cifra { font-size: 1.9rem; }
+  .vista-inicio .panel { display: flex; flex-direction: column; }
+  .vista-inicio .panel > div { flex: 1; }
+  .vista-inicio .panel .ver-mas { margin-bottom: -0.5rem; }
+  #avisos { display: flex; flex-direction: column; }
+  #avisos .ver-mas { margin-top: auto; }
+
+  /* Últimos días */
+  .dias { display: flex; flex-direction: column; height: 100%; }
+  .dias li { flex: 1; max-height: 4rem; min-height: 2.3rem; display: grid; grid-template-columns: 5.4rem 1fr 6.4rem; align-items: center; gap: 0.7rem; }
+  .dias i { height: 0.85rem; background: var(--fondo); border-radius: 4px; overflow: hidden; }
+  .dias b { display: block; height: 100%; background: var(--tinta); border-radius: 4px; }
+  .dias strong, .dias em { text-align: right; font-size: 1.35rem; }
+  .dias em { font-size: 0.9rem; font-style: normal; color: var(--tinta-suave); }
+  .dias span { white-space: nowrap; }
+  .dia-hoy span { font-weight: 700; }
+  .dia-hoy b { background: var(--rojo); }
+
+  /* Cargar ganancia */
+  .vista-ganancias { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hueco); align-items: start; }
+  .formulario, .guardado { max-width: none; margin: 0; padding: 1.5rem; }
+
+  /* Vencimientos: una columna por urgencia */
+  .vista-vencimientos .numeros { margin-bottom: var(--hueco); }
+  .grupos { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0 var(--hueco); align-items: start; }
+
+  /* Estadísticas */
+  .vista-estadisticas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hueco); }
+  .vista-estadisticas > * { margin: 0; }
+  .vista-estadisticas > .numeros, .vista-estadisticas > .filtros, .vista-estadisticas > .subtitulo, .vista-estadisticas > .lista, .vista-estadisticas > .vacio { grid-column: 1 / -1; }
+  .vista-estadisticas > .filtros { grid-template-columns: 11rem 14rem; }
+  .grafico { display: flex; flex-direction: column; padding: 1rem 1.1rem; }
+  #wrapDiario { flex: 1; display: flex; flex-direction: column; }
+  .lienzo { flex: 1 1 auto; height: auto; min-height: clamp(210px, 29vh, 380px); }
+  .lienzo canvas { position: absolute; inset: 0; }
+
+  /* Ventanas */
+  .modal-card { max-width: 33rem; padding: 1.3rem 1.5rem 1.5rem; }
+  .modal-detalle { max-width: 64rem; height: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.8rem; align-items: start; }
+  .modal-detalle > .modal-header, .modal-detalle > .modal-acciones { grid-column: 1 / -1; }
+  .modal-detalle > .modal-acciones { display: flex; justify-content: space-between; }
+  .detalle-historial .subtitulo { margin-top: 0; }
+  .detalle-historial .lista { max-height: 56vh; overflow-y: auto; }
+  .pregunta { width: 27rem; }
+  .login-card { width: 25rem; }
+}
+
+/* Ventana angosta (o tablet acostada) */
+@media (min-width: 900px) and (max-width: 1179px) {
+  .caja-hoy { grid-column: 1 / -1; }
+  .caja-hoy + .panel { grid-row: span 2; }
+  .vista-inventario > .filtros, .vista-inventario > .acciones { grid-column: 1 / -1; grid-row: auto; }
+}
+@media (min-width: 900px) and (max-height: 760px) {
+  .dias li { min-height: 1.9rem; }
+  .vista-inicio .panel .fila { min-height: 2.7rem; padding-top: 0.25rem; padding-bottom: 0.25rem; }
+  .consulta, .caja-hoy { padding-top: 0.8rem; padding-bottom: 0.8rem; }
+}
+@media (min-width: 1180px) {
+  .vista-inicio { grid-template-columns: repeat(12, 1fr); grid-template-rows: auto 1fr; }
+  .vista-inicio > * { grid-column: span 4; }
+  .vista-inicio > .consulta { grid-column: span 8; }
+  /* Lugar para una tarjeta de caja: un .panel.panel-caja justo después de .caja-hoy */
+  .vista-inicio:has(> .panel-caja) > .consulta { grid-column: span 6; }
+  .vista-inicio:has(> .panel-caja) > .caja-hoy, .vista-inicio > .panel-caja { grid-column: span 3; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

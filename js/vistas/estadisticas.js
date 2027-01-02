@@ -15,6 +15,7 @@ import { avisar, preguntar, textoError } from "../nucleo/avisos.js";
 import { listarGanancias, eliminarGanancia } from "../services/ganancias.service.js";
 import { formatearMoneda, fechaLegible, fechaFriendly, nombreMes } from "../utils/format.js";
 import { escaparHTML } from "../utils/html.js";
+import { enPC } from "../utils/pantalla.js";
 import { feriadosDelAnio, tipoDeDia } from "../utils/feriados.js";
 
 // Colores para el gráfico día por día según el tipo de día.
@@ -238,7 +239,7 @@ export async function montar({ raiz, $, admin, datos, senal }) {
         },
         scales: {
           ...chartOpciones().scales,
-          x: { grid: { display: false }, title: { display: true, text: "Día del mes" } },
+          x: { ...chartOpciones().scales.x, title: { display: true, text: "Día del mes" } },
         },
       },
     });
@@ -345,7 +346,7 @@ export async function montar({ raiz, $, admin, datos, senal }) {
         },
         scales: {
           ...chartOpciones().scales,
-          x: { grid: { display: false }, title: { display: true, text: "Día del mes" } },
+          x: { ...chartOpciones().scales.x, title: { display: true, text: "Día del mes" } },
         },
       },
     });
@@ -462,7 +463,7 @@ export async function montar({ raiz, $, admin, datos, senal }) {
           grid: { color: "#e9e5e1" },
           border: { display: false },
         },
-        x: { grid: { display: false } },
+        x: { grid: { display: false }, ticks: enPC() ? { maxRotation: 0 } : {} },
       },
     };
   }
@@ -478,6 +479,7 @@ export async function montar({ raiz, $, admin, datos, senal }) {
       if (senal.aborted) return;
       Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
       Chart.defaults.color = "#5f5753";
+      Chart.defaults.font.size = enPC() ? 14 : 12;
       graficos = true;
       if (!primeraVez) render();
     }),

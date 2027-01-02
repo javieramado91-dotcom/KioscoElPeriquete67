@@ -11,7 +11,8 @@
 //    ctx.$        ctx.$("id") busca dentro de la sección
 //    ctx.user, ctx.perfil, ctx.admin
 //    ctx.senal    AbortSignal: se corta al salir de la sección
-//    ctx.accion   "escanear" si se entró desde ese botón
+//    ctx.accion   lo que traía el enlace en data-accion: "escanear",
+//                 "codigo:779..." (Precios) o "cliente:id" (Cuentas)
 //    ctx.datos    ctx.datos(clave, traer, pintar): muestra lo
 //                 guardado al instante y después lo nuevo.
 //                 Con un 4º parámetro en true (después de guardar)
@@ -25,7 +26,10 @@ import { abrirSesion, cerrarSesion } from "./nucleo/sesion.js";
 import { conDatos } from "./nucleo/datos.js";
 import { avisar, preguntar, textoError } from "./nucleo/avisos.js";
 import { icono } from "./nucleo/iconos.js";
+import { alPasarPistola } from "./nucleo/pistola.js";
+import { mostrarCartel, cerrarCartel } from "./components/cartel.js";
 import { esAdmin } from "./services/usuarios.service.js";
+import { fechaFriendly, hoyISO } from "./utils/format.js";
 import { escaparHTML } from "./utils/html.js";
 
 // `barra`: lugar en la barra de abajo del celular (sin número, no aparece).
@@ -46,7 +50,7 @@ const seccionDe = (url) => {
 };
 
 let sesion = null;
-let actual = null; // { id, corte }
+let actual = null; // { id, corte, dia }
 
 // ---------- Marco ----------
 function enlace(id, clase) {
@@ -65,6 +69,7 @@ function dibujarMarco() {
     <header class="encabezado">
       <img src="../assets/logo.webp" alt="" width="40" height="40" class="logo" />
       <h1 id="titulo"></h1>
+      <span class="encabezado-fecha" id="fechaHoy"></span>
       <button type="button" class="encabezado-salir" data-salir>${icono("salir")}<span>Salir</span></button>
     </header>
     <aside class="lateral">
@@ -79,11 +84,17 @@ function dibujarMarco() {
     <nav class="barra" aria-label="Secciones">${deBarra.map((id) => enlace(id, "barra-link")).join("")}</nav>`;
 }
 
+const ponerFecha = () => {
+  document.getElementById("fechaHoy").textContent = fechaFriendly(hoyISO()).replace("Hoy · ", "");
+};
+
 // ---------- Cambio de sección ----------
 async function mostrar(id, { accion = null, arriba = true } = {}) {
   actual?.corte.abort();
   const corte = new AbortController();
-  actual = { id, corte };
+  actual = { id, corte, dia: hoyISO() };
+  ponerFecha();
+  cerrarCartel();
 
   const seccion = SECCIONES[id];
   document.title = `${seccion.titulo} · El Periquete`;
@@ -158,10 +169,23 @@ document.addEventListener("click", async (e) => {
 
 window.addEventListener("popstate", () => mostrar(seccionDe(location.href)));
 
+// En la PC la ventana queda abierta de un día para el otro: al volver a
+// usarla, la fecha y los números del Inicio tienen que ser los de hoy.
+window.addEventListener("focus", () => {
+  if (!actual || actual.dia === hoyISO()) return;
+  if (actual.id === "inicio") mostrar("inicio");
+  else ponerFecha();
+});
+
 // ---------- Arranque ----------
 try {
   sesion = await abrirSesion();
   dibujarMarco();
+  // Inicio, Precios y Stock atienden la pistola a su manera; en el resto, o con
+  // una ventana abierta, el precio sale en un cartel sin interrumpir nada.
+  alPasarPistola((codigo) => {
+    if (!document.querySelector("dialog[open]")) mostrarCartel(codigo);
+  });
   // precios.html?escanear=1: acceso directo del ícono del celular.
   const accion = new URLSearchParams(location.search).has("escanear") ? "escanear" : null;
   if (location.search) history.replaceState(null, "", location.pathname);

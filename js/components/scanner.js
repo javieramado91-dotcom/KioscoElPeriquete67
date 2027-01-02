@@ -13,6 +13,7 @@
 
 import { digitoControlValido, limpiarCodigo } from "../utils/codigos.js";
 import { alVolver } from "../nucleo/capa.js";
+import { alPasarPistola } from "../nucleo/pistola.js";
 import { icono } from "../nucleo/iconos.js";
 
 const FORMATOS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"];
@@ -187,6 +188,7 @@ export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso 
       cerrado = true;
       apagarCamara();
       soltar();
+      soltarPistola();
       document.removeEventListener("visibilitychange", alCambiarVisibilidad);
       document.body.classList.remove("con-capa");
       overlay.remove();
@@ -265,6 +267,7 @@ export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso 
       else if (document.visibilityState === "hidden" && stream) apagarCamara();
     }
     const soltar = alVolver(() => cerrar(null)); // botón "atrás" del celular
+    const soltarPistola = alPasarPistola((codigo) => cerrar(codigo)); // por si la usa igual
     document.addEventListener("visibilitychange", alCambiarVisibilidad);
 
     overlay.addEventListener("click", (e) => {

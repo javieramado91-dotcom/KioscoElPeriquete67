@@ -8,12 +8,14 @@
 
 import { agregarProducto, buscarEnListaPorCodigo } from "../services/productos.service.js";
 import { buscarPorCodigoBarras } from "../services/catalogo.service.js";
-import { escanearCodigo } from "./scanner.js";
+import { leerCodigo } from "./lector.js";
 import { opcionesRubro } from "./producto.js";
 import { alVolver } from "../nucleo/capa.js";
-import { preguntar, textoError } from "../nucleo/avisos.js";
+import { alPasarPistola } from "../nucleo/pistola.js";
+import { avisar, preguntar, textoError } from "../nucleo/avisos.js";
 import { icono } from "../nucleo/iconos.js";
 import { formatearMoneda, parsearMonto } from "../utils/format.js";
+import { mismoCodigo } from "../utils/codigos.js";
 import { escaparHTML } from "../utils/html.js";
 
 // Al cargar una góndola suele repetirse el rubro: recordamos el último.
@@ -105,6 +107,7 @@ export function cargarProducto({ codigo = "", uid }) {
       if (cerrado) return;
       cerrado = true;
       soltar();
+      soltarPistola();
       document.body.classList.remove("con-capa");
       overlay.remove();
       resolve(resultado);
@@ -124,6 +127,10 @@ export function cargarProducto({ codigo = "", uid }) {
       else if (!cerrado) { soltar(); soltar = alVolver(intentarCerrar); }
     }
     let soltar = alVolver(intentarCerrar);
+    // Otro código con este a medio cargar: no se pierde ni se guarda nada.
+    const soltarPistola = alPasarPistola((otro) => {
+      if (!mismoCodigo(otro, codigo)) avisar("Primero guardá este producto y después pasá el otro.", "error");
+    });
     document.body.classList.add("con-capa");
     $('[data-accion="cerrar"]').addEventListener("click", intentarCerrar);
     vence.addEventListener("change", () => {
@@ -204,7 +211,7 @@ export async function cargarEscaneando({ productos, uid, alGuardar, codigo = nul
   let aviso = "";
   let actual = codigo;
   for (;;) {
-    actual ??= await escanearCodigo({ titulo: "Escaneá el producto a cargar", aviso });
+    actual ??= await leerCodigo({ titulo: "Escaneá el producto a cargar", aviso });
     if (!actual) return;
     const [yaEsta] = buscarEnListaPorCodigo(lista, actual);
     if (yaEsta) {
