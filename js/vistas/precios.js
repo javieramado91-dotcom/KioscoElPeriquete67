@@ -7,6 +7,8 @@
 //   2. Escribiendo el nombre, la marca o el código.
 //   3. Filtrando por rubro.
 //  Si el código no está cargado, se puede cargar en el momento.
+//  En "Sin código" se ponen los precios de lo que va por peso o
+//  suelto (components/sin-codigo.js).
 // =============================================================
 
 import { icono } from "../nucleo/iconos.js";
@@ -21,12 +23,13 @@ import { escanearCodigo } from "../components/scanner.js";
 import { alPasarPistola, usaPistola } from "../nucleo/pistola.js";
 import { hayCapa } from "../nucleo/capa.js";
 import { cargarEscaneando } from "../components/alta-rapida.js";
+import { preciosSinCodigo } from "../components/sin-codigo.js";
 import { contenidoProducto, fichaPrecio, opcionesRubro } from "../components/producto.js";
 import { enPC } from "../utils/pantalla.js";
 import { limpiarCodigo, pareceCodigo } from "../utils/codigos.js";
 import { escaparHTML } from "../utils/html.js";
 
-export function montar({ raiz, $, user, datos, senal, accion }) {
+export function montar({ raiz, $, user, admin, datos, senal, accion }) {
   const pistola = usaPistola();
   raiz.innerHTML = `
     ${pistola ? "" : `<button type="button" class="btn btn-principal btn-grande" id="btnCodigo">${icono("escanear")} <span>Escanear producto</span></button>`}
@@ -39,6 +42,11 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
       ${pistola ? `<button type="button" class="btn btn-suave" id="btnCodigo">${icono("camara")} Usar la cámara</button>
       <p>Pasá la pistola por el código o escribí el nombre.</p>` : ""}
     </div>
+    <div class="chips precios-modo" role="group" aria-label="Qué precios ver">
+      <button type="button" class="chip" data-modo="todos" aria-pressed="true">Todos</button>
+      <button type="button" class="chip" data-modo="sin-codigo" aria-pressed="false">Por peso y sin código</button>
+    </div>
+    <div id="sinCodigo" hidden></div>
     <ul class="lista" id="resultados"></ul>
     <p id="sinResultados" class="vacio" hidden></p>`;
 
@@ -46,6 +54,18 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
   const filtroRubro = $("filtroRubro");
   const ficha = $("ficha");
   let productos = null; // null hasta que llegan
+
+  // ---------- Por peso y sin código ----------
+  let sueltos = null; // la pantalla de precios sin código, cuando se la abre
+  const enSueltos = () => !$("sinCodigo").hidden;
+  function elegirModo(modo) {
+    const abrir = modo === "sin-codigo";
+    if (abrir) sueltos ??= preciosSinCodigo({ caja: $("sinCodigo"), uid: user.id, admin, alCambiar: (lista) => { productos = lista; traer(); } });
+    $("sinCodigo").hidden = !abrir;
+    for (const b of raiz.querySelectorAll("[data-modo]")) b.setAttribute("aria-pressed", b.dataset.modo === modo);
+    aplicarBusqueda();
+  }
+  raiz.querySelector(".precios-modo").addEventListener("click", (e) => { if (e.target.dataset.modo) elegirModo(e.target.dataset.modo); });
 
   function listar(items, avisarVacio = true) {
     $("resultados").innerHTML = items.map((p) => `<li class="fila producto-item">${contenidoProducto(p)}</li>`).join("");
@@ -92,6 +112,7 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
   }
 
   async function buscarCodigo(codigo) {
+    if (enSueltos()) elegirModo("todos");
     await listo;
     if (senal.aborted) return;
     if (!productos) return avisar("Todavía no pude traer los productos. Probá de nuevo.", "error");
@@ -119,6 +140,10 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
     const texto = buscador.value.trim();
     const rubro = filtroRubro.value;
     if (!productos) return;
+    if (enSueltos()) {
+      listar([], false);
+      return sueltos.pintar(productos, texto, rubro);
+    }
     const delRubro = filtrarPorRubro(productos, rubro);
     const porNombre = filtrarPorTexto(delRubro, texto);
     listar(porNombre.length ? porNombre : buscarEnListaPorCodigo(delRubro, texto));
@@ -144,7 +169,8 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
   }
   traer(false);
 
-  if (accion === "escanear") escanear();
+  if (accion === "sin-codigo") elegirModo("sin-codigo");
+  else if (accion === "escanear") escanear();
   else if (accion?.startsWith("codigo:")) buscarCodigo(accion.slice(7));
   else if (enPC()) buscador.focus();
 }

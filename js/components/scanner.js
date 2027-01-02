@@ -9,6 +9,9 @@
 //
 //  Uso:
 //    const codigo = await escanearCodigo();  // string o null
+//
+//  Para leer varios seguidos sin cerrar la cámara (Ventas), `alLeer(codigo)`
+//  devuelve el texto a mostrar, o null para cerrar y resolver con ese código.
 // =============================================================
 
 import { digitoControlValido, limpiarCodigo } from "../utils/codigos.js";
@@ -19,6 +22,7 @@ import { icono } from "../nucleo/iconos.js";
 const FORMATOS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"];
 const CON_CONTROL = ["ean_13", "ean_8", "upc_a"];
 const PAUSA_MS = 90;
+const SIN_VERLO_MS = 1200; // el mismo producto vuelve a contar si se lo sacó de la cámara
 
 let detectorPromesa = null;
 
@@ -124,10 +128,10 @@ function avisar() {
 
 /**
  * Abre el escáner. Resuelve con el código leído, o null si se cierra.
- * @param {{titulo?: string, aviso?: string}} [opciones]
+ * @param {{titulo?: string, aviso?: string, alLeer?: (codigo: string) => string|null}} [opciones]
  * @returns {Promise<string|null>}
  */
-export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso = "" } = {}) {
+export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso = "", alLeer = null } = {}) {
   return new Promise((resolve) => {
     const overlay = document.createElement("div");
     overlay.className = "lector";
@@ -157,6 +161,7 @@ export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso 
           <label>${icono("camara")} Usar una foto<input type="file" accept="image/*" capture="environment" hidden /></label>
           <button type="button" data-accion="escribir">${icono("teclado")} Escribirlo</button>
         </div>
+        ${alLeer ? '<button type="button" class="btn btn-grande btn-anotar" data-accion="cerrar">Listo</button>' : ""}
       </div>`;
     document.body.appendChild(overlay);
     document.body.classList.add("con-capa");
@@ -194,6 +199,17 @@ export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso 
       overlay.remove();
       if (codigo) avisar();
       resolve(codigo);
+    }
+
+    /** Un código leído: se cierra o, si se leen varios seguidos, se avisa y sigue. */
+    function leido(codigo) {
+      const texto = alLeer?.(codigo);
+      if (texto == null) return cerrar(codigo);
+      avisar();
+      avisoEl.textContent = texto;
+      avisoEl.classList.remove("recien");
+      requestAnimationFrame(() => avisoEl.classList.add("recien"));
+      inputManual.value = "";
     }
 
     function mostrarError(error) {
@@ -249,12 +265,22 @@ export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso 
 
     async function leerEnBucle(detector, mio) {
       let anterior = null;
+      let hecho = null; // el último que se contó, mientras siga a la vista
+      let vistoEn = 0;
       while (!cerrado && mio === intento) {
         if (video.readyState >= 2) {
           try {
             const lecturas = (await detector.detect(video)).map(lecturaConfiable).filter(Boolean);
             // Pedimos dos lecturas seguidas iguales para no confundir un número.
-            if (lecturas.length && lecturas.includes(anterior)) return cerrar(anterior);
+            const ahora = performance.now();
+            if (lecturas.includes(hecho)) vistoEn = ahora;
+            else if (ahora - vistoEn > SIN_VERLO_MS) hecho = null;
+            if (anterior !== hecho && lecturas.includes(anterior)) {
+              hecho = anterior;
+              vistoEn = ahora;
+              leido(anterior);
+              if (cerrado) return;
+            }
             anterior = lecturas[0] ?? null;
           } catch (_) { /* un cuadro que no se pudo leer: seguimos */ }
         }
@@ -267,7 +293,7 @@ export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso 
       else if (document.visibilityState === "hidden" && stream) apagarCamara();
     }
     const soltar = alVolver(() => cerrar(null)); // botón "atrás" del celular
-    const soltarPistola = alPasarPistola((codigo) => cerrar(codigo)); // por si la usa igual
+    const soltarPistola = alPasarPistola((codigo) => leido(codigo)); // por si la usa igual
     document.addEventListener("visibilitychange", alCambiarVisibilidad);
 
     overlay.addEventListener("click", (e) => {
@@ -288,7 +314,7 @@ export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso 
     formManual.addEventListener("submit", (e) => {
       e.preventDefault();
       const codigo = limpiarCodigo(inputManual.value);
-      if (codigo) cerrar(codigo);
+      if (codigo) leido(codigo);
       else inputManual.focus();
     });
 
@@ -299,7 +325,7 @@ export function escanearCodigo({ titulo = "Apuntá al código de barras", aviso 
       avisoEl.textContent = "Leyendo la foto...";
       try {
         const codigo = await leerDeFoto(archivo);
-        if (codigo) return cerrar(codigo);
+        if (codigo) return leido(codigo);
         avisoEl.textContent = "No pude leer el código en esa foto. Sacala más de cerca, derecha y con luz.";
       } catch (error) {
         console.warn("Foto:", error);

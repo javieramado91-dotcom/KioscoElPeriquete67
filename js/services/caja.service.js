@@ -9,9 +9,13 @@
 //  Los cambios pasan por las funciones kiosco.caja_* de la base,
 //  que devuelven la caja como quedó. Los pagos de cuentas corrientes
 //  los suma la base leyendo kiosco.movimientos: acá no se anotan.
+//
+//  Las ventas (services/ventas.service.js) esperan en esta misma cola,
+//  para subir en orden y para que la caja las muestre sin internet.
 // =============================================================
 
 import { supabase } from "../supabase/supabase-config.js";
+import { situacionCaja } from "../utils/caja.js";
 
 const COLA = "periquete:caja:cola";
 const COPIA = "periquete:datos:caja"; // con este prefijo se borra al salir de la cuenta
@@ -66,15 +70,19 @@ export function verCaja() {
   const { caja } = estado;
   const esperando = cola();
   const propios = esperando.filter(
-    (i) => i.caja_id === caja?.id && !estado.ingresos.some((x) => x.id === i.id),
+    (i) => caja && i.caja_id === caja.id && !estado.ingresos.some((x) => x.id === i.id),
   );
   const suman = propios.filter((i) => !i.error && !i.anulado_en);
-  const suma = suman.reduce((s, i) => s + i.monto, Number(estado.total));
+  // Ventas ya guardadas que se anularon acá y todavía no subieron.
+  const anuladas = esperando.filter((i) => i.anula).map((i) => i.anula);
+  const restan = estado.ingresos.filter((i) => anuladas.includes(i.id) && !i.anulado_en);
+  const ingresos = estado.ingresos.map((i) => (restan.includes(i) ? { ...i, anulado_en: new Date().toISOString() } : i));
+  const suma = suman.reduce((s, i) => s + i.monto, Number(estado.total)) - restan.reduce((s, i) => s + Number(i.monto), 0);
   return {
     caja,
     total: Math.round(suma * 100) / 100,
-    cantidad: estado.cantidad + suman.length,
-    ingresos: [...propios.map((i) => ({ ...i, pendiente: true })).reverse(), ...estado.ingresos],
+    cantidad: estado.cantidad + suman.length - restan.length,
+    ingresos: [...propios.map((i) => ({ ...i, pendiente: true })).reverse(), ...ingresos],
     completo: estado.completo,
     sinSubir: esperando.length,
   };
@@ -93,24 +101,29 @@ export async function actualizarCaja({ todo = false } = {}) {
 // vencida, servidor caído) se reintenta.
 const esDefinitivo = (error) => /^2[23]/.test(error?.code || "");
 
+const enviar = (item) => {
+  if (item.anula) return pedir("venta_anular", { p_id: item.anula });
+  if (item.venta) return pedir("venta_guardar", { p_venta: item.venta });
+  return pedir("caja_anotar", {
+    p_id: item.id, p_caja_id: item.caja_id, p_monto: item.monto, p_anotado_en: item.anotado_en,
+  });
+};
+const enviarCorreccion = (item) => (item.venta
+  ? pedir("venta_anular", { p_id: item.id })
+  : pedir("caja_corregir", { p_id: item.id, p_monto: item.monto, p_quitar: Boolean(item.anulado_en) }));
+
 async function vaciarCola() {
   for (;;) {
     const item = cola().find((i) => !i.error);
     if (!item) return;
     try {
-      const r = await pedir("caja_anotar", {
-        p_id: item.id, p_caja_id: item.caja_id, p_monto: item.monto, p_anotado_en: item.anotado_en,
-      });
+      const r = await enviar(item);
       let { estado } = r;
       if (r.resultado === "sin_caja") {
         cambiarEnCola(item.id, (i) => ({ ...i, error: "Esa caja ya no existe." }));
       } else {
         // Corregida mientras esperaba: pudo haber llegado antes con el importe viejo.
-        if (item.cambios) {
-          ({ estado } = await pedir("caja_corregir", {
-            p_id: item.id, p_monto: item.monto, p_quitar: Boolean(item.anulado_en),
-          }));
-        }
+        if (item.cambios) ({ estado } = await enviarCorreccion(item));
         // Si se corrigió durante el envío, queda para otra vuelta.
         cambiarEnCola(item.id, (i) => (i.cambios === item.cambios ? null : i));
       }
@@ -143,6 +156,37 @@ export function anotarIngreso({ monto, caja_id }) {
   subirPendientes();
   return id;
 }
+
+// ---------- Ventas ----------
+/** Pone la venta en la cola. Si la caja del día ya se vio, suma ahí enseguida. */
+export function encolarVenta(venta) {
+  const caja = leer(sessionStorage, COPIA, null)?.caja;
+  const vigente = ["abierta", "cerrada"].includes(situacionCaja(caja).estado);
+  guardarCola([...cola(), {
+    id: venta.id, venta, anotado_en: venta.hecha_en, monto: venta.total,
+    caja_id: vigente && !venta.cliente_id ? caja.id : null, // la definitiva la elige la base
+  }]);
+  avisarCambio();
+  subirPendientes();
+}
+
+/** Anula al instante; si no hay internet, sube después, detrás de la venta. */
+export function encolarAnulacion(id) {
+  if (cola().some((i) => i.id === id)) return corregirEnCola(id, { quitar: true });
+  const clave = `anula-${id}`;
+  if (!cola().some((i) => i.id === clave)) {
+    guardarCola([...cola(), { id: clave, anula: id, caja_id: null, monto: 0, anotado_en: new Date().toISOString() }]);
+  }
+  avisarCambio();
+  subirPendientes();
+}
+
+/** Lo que espera en este equipo: [{ venta, anulada, error }] y ids anulados. */
+export const ventasEnCola = () => ({
+  ventas: cola().filter((i) => i.venta).map((i) => ({ ...i.venta, anulada_en: i.anulado_en ?? null, pendiente: true, error: i.error })),
+  anuladas: cola().filter((i) => i.anula).map((i) => i.anula),
+});
+export const cuantoEspera = () => cola().length;
 
 function corregirEnCola(id, { monto, quitar }) {
   cambiarEnCola(id, (i) => ({

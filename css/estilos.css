@@ -281,6 +281,7 @@ button.fila:active { background: var(--fondo); }
 .ver-mas { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600; color: var(--rojo); }
 .accesos { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--linea); border-radius: var(--radio); overflow: hidden; }
 .accesos a { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--papel); font-weight: 600; line-height: 1.25; }
+.accesos a:first-child:nth-child(odd):nth-last-child(odd) { grid-column: 1 / -1; }
 .accesos a:hover { background: #faf8f7; }
 .accesos .ico { width: 28px; height: 28px; color: var(--rojo); }
 @media (min-width: 700px) { .accesos { grid-template-columns: repeat(3, 1fr); } }
@@ -323,6 +324,125 @@ button.fila:active { background: var(--fondo); }
 .caja-a-mano a { display: inline-block; padding: 10px 4px; font-weight: 600; color: var(--tinta); text-decoration: underline; }
 .caja-explica { margin: 14px 0; font-size: 1.05rem; }
 .cuenta-saldo + .caja-explica { text-align: center; }
+/* ---------- VENTAS ---------- */
+kbd { padding: 1px 8px; border: 1.5px solid currentColor; border-radius: 5px; font: 600 0.72em var(--texto); opacity: 0.7; }
+.venta-buscar { display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; margin-bottom: 12px; }
+.venta-buscar .buscador, .venta-pista { grid-column: 1 / -1; }
+.venta-rubros { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 10px; padding: 0 16px 2px; scrollbar-width: none; }
+.venta-rubros .chip { flex-shrink: 0; }
+.venta-grilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.venta-grilla > .vacio { grid-column: 1 / -1; }
+.venta-sin-botones .btn { margin-top: 14px; }
+.venta-boton {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-width: 0; min-height: 84px; padding: 9px 10px;
+  background: var(--papel); border-radius: var(--radio); box-shadow: inset 0 0 0 1px var(--linea); text-align: left;
+}
+.venta-boton:hover { box-shadow: inset 0 0 0 2px var(--tinta); }
+.venta-boton:active { background: var(--amarillo); }
+.venta-boton.primero { box-shadow: inset 0 0 0 3px var(--tinta); }
+.venta-boton strong { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.venta-boton small, .venta-boton > span { color: var(--tinta-suave); font-size: 0.82rem; line-height: 1.25; }
+.venta-boton .cifra { font-size: 1.3rem; color: var(--tinta); }
+.venta-boton[data-cuenta]::after {
+  content: attr(data-cuenta); position: absolute; top: -6px; right: -4px; min-width: 28px; height: 28px; padding: 0 7px; display: grid; place-items: center;
+  background: var(--rojo); color: #fff; border-radius: 99px; font: 800 1.15rem var(--cartel);
+}
+
+/* En el celular el total queda siempre abajo y el detalle se abre hacia arriba. */
+.vista-ventas { padding-bottom: 190px; }
+.venta-ticket {
+  position: fixed; inset: auto 0 calc(var(--alto-barra) + env(safe-area-inset-bottom)); z-index: 29;
+  display: flex; flex-direction: column; max-height: calc(100dvh - var(--alto-barra) - 70px); padding: 10px 16px;
+  background: var(--papel); border-top: 1px solid var(--linea); border-radius: 14px 14px 0 0; box-shadow: 0 -6px 20px rgba(26, 21, 19, 0.14);
+}
+.venta-ticket:not(.abierto) :is(.venta-renglones, .venta-vuelto, .venta-otros) { display: none; }
+.venta-espera { display: flex; gap: 8px; overflow-x: auto; }
+.venta-espera:not(:empty) { padding-bottom: 8px; }
+.venta-espera .chip { display: flex; align-items: center; gap: 6px; flex-shrink: 0; background: var(--naranja-suave); color: var(--naranja); box-shadow: none; font-weight: 600; }
+.venta-ultimo { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; border-radius: var(--radio-chico); background: var(--fondo); color: var(--tinta-suave); }
+.venta-ultimo > span { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.venta-ultimo strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.venta-ultimo .cifra { font-size: 1.7rem; line-height: 1; }
+.venta-ultimo button { min-height: 44px; padding: 0 4px; font-weight: 600; text-decoration: underline; }
+.venta-ultimo.producto { background: var(--amarillo); color: var(--tinta); }
+.venta-ultimo.listo { background: var(--verde-suave); color: var(--verde); }
+.venta-ultimo > .ico { width: 1.8rem; height: 1.8rem; }
+.venta-renglones { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 6px 0; }
+.venta-renglon { display: flex; align-items: center; gap: 8px; min-height: 58px; border-bottom: 1px solid var(--linea); }
+.venta-que { flex: 1; min-width: 0; padding: 8px 0; text-align: left; }
+.venta-que strong { display: block; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.venta-que span { color: var(--tinta-suave); font-size: 0.87rem; }
+.venta-renglon .cifra { font-size: 1.45rem; }
+.venta-cantidad { display: flex; gap: 4px; }
+.venta-cantidad button { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radio-chico); background: var(--fondo); }
+.venta-pie { display: grid; gap: 8px; }
+.venta-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; text-align: left; }
+.venta-total span { color: var(--tinta-suave); }
+.venta-total[aria-expanded="false"] span::after { content: " · ver"; text-decoration: underline; }
+.venta-ticket.vacia .venta-total span::after { content: none; }
+.venta-total .cifra { font-size: 3rem; line-height: 1; }
+.venta-vuelto { display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--tinta-suave); font-size: 0.95rem; }
+.venta-vuelto b { color: var(--tinta); }
+.venta-otros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.venta-otros .btn { padding: 8px 6px; gap: 6px; font-size: 0.95rem; }
+.venta-clientes { margin-top: 10px; max-height: 46dvh; overflow-y: auto; }
+.venta-hechas .fila { padding-left: 2px; padding-right: 2px; }
+.venta-hechas .fila-texto > span:first-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Teclas grandes para peso e importe */
+.teclado .modal-header p { margin-top: 2px; }
+.teclado-atajos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.teclado-atajos .chip { min-height: 46px; background: var(--fondo); box-shadow: none; font-weight: 600; font-size: 1rem; }
+.teclado-campos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.teclado-campo > span:first-child { display: block; margin-bottom: 4px; font-weight: 600; }
+.teclado-campo.activo .money-input { outline: 3px solid var(--tinta); outline-offset: -1px; }
+.teclado-pista { min-height: 1.5em; margin: 6px 0; color: var(--tinta-suave); }
+.teclado-pista.mal { color: var(--rojo-oscuro); }
+.teclas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; user-select: none; }
+.teclas button { min-height: 54px; border-radius: var(--radio-chico); background: var(--fondo); font: 600 1.7rem var(--cartel); }
+.teclas button:active { background: var(--linea); }
+.teclado .casilla { margin-bottom: 8px; }
+.teclado .btn-suave { width: 100%; margin-bottom: 10px; }
+.lector-aviso.recien { font-size: 1.15rem; color: var(--amarillo); animation: cartel 0.24s; }
+.lector-pie .btn-anotar { margin-top: 10px; }
+
+/* Ticket: lo mismo en pantalla y en papel. Medidas en mm porque el rollo es así. */
+.ticket { width: 48mm; padding: 2mm 0; background: #fff; color: #000; font: 12px/1.35 var(--texto); text-align: center; }
+.ticket[data-ancho="80"] { width: 72mm; font-size: 14px; }
+.ticket img { display: block; width: 30mm; height: 30mm; margin: -3mm auto -4mm; }
+.ticket-dato { display: flex; justify-content: space-between; gap: 2mm; padding-bottom: 1.5mm; border-bottom: 1px solid #000; }
+.ticket li { display: grid; grid-template-columns: 1fr auto; gap: 0 2mm; padding: 1mm 0; text-align: left; }
+.ticket li span { font-weight: 600; overflow-wrap: anywhere; }
+.ticket li b { font: 800 1.25em var(--cartel); }
+.ticket li small { grid-column: 1 / -1; font-size: 0.92em; }
+.ticket-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 1mm; padding: 1.5mm 0; border-top: 1px solid #000; font-weight: 700; font-size: 1.15em; }
+.ticket-total b { font: 800 2em/1 var(--cartel); }
+.ticket-cuenta, .ticket-fiscal { font-weight: 700; }
+.ticket-vista { display: grid; justify-content: center; max-height: 50dvh; overflow-y: auto; margin-bottom: 12px; padding: 12px; background: var(--fondo); border-radius: var(--radio-chico); }
+.ticket-vista .ticket { padding: 2mm; box-sizing: content-box; zoom: 1.15; }
+.ticket-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ticket-arreglar { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--linea); }
+.ticket-ancho { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; color: var(--tinta-suave); font-size: 0.9rem; }
+.ticket-papel { position: absolute; left: -200mm; top: 0; }
+@media print {
+  body:has(> .ticket-papel) { min-height: 0; background: #fff; }
+  body:has(> .ticket-papel) > :not(.ticket-papel) { display: none !important; }
+  .ticket-papel { position: static; }
+  .ticket img { filter: grayscale(1) contrast(1.6); }
+}
+
+/* ---------- PRECIOS SIN CÓDIGO ---------- */
+.precio-grupos h3 { margin: 16px 0 6px; font-size: 1.25rem; }
+.precio-fila { content-visibility: visible; padding-right: 8px; }
+.precio-fila button.fila-texto { min-height: 44px; justify-content: center; text-align: left; }
+.precio-unidad { flex-shrink: 0; color: var(--tinta-suave); font-size: 0.9rem; }
+button.precio-unidad { min-height: 44px; padding: 0 4px; text-decoration: underline; }
+.precio-fila .money-input { width: 8.4rem; flex-shrink: 0; gap: 4px; padding: 0 10px; font-size: 1.6rem; }
+.precio-fila .money-input input { min-height: 44px; text-align: right; }
+.precio-fila[data-estado="guardado"] .money-input { border-color: var(--verde); background: var(--verde-suave); }
+.precio-fila[data-estado="guardando"] .money-input { opacity: 0.6; }
+#sinCodigo > .btn { margin-top: 16px; }
+
 /* ---------- PRECIOS ---------- */
 .vista-precios > .btn-grande { min-height: 68px; font-size: 1.22rem; margin-bottom: 14px; background: var(--amarillo); color: var(--tinta); }
 .vista-precios > .btn-grande .ico { width: 30px; height: 30px; }
@@ -465,7 +585,7 @@ button.fila:active { background: var(--fondo); }
 .lector-opciones .activo { background: var(--amarillo); color: var(--tinta); }
 
 /* ---------- PISTOLA LECTORA (equipos con mouse) ---------- */
-/* Recuadro amarillo para consultar (Precios; a futuro, Ventas) */
+/* Recuadro amarillo para consultar (Precios) y para vender (Ventas) */
 .consulta { padding: 16px; background: var(--amarillo); border-radius: var(--radio); }
 .consulta > h2, .consulta > p { grid-column: 1 / -1; }
 .consulta > h2 { font-size: 1.5rem; }
@@ -635,6 +755,42 @@ button.fila:active { background: var(--fondo); }
   .caja-anotado .fila { padding-left: 0; }
   .vista-caja #cajaCuerpo > .guardado, .vista-caja #ultimaLista { max-width: 38rem; margin: 0 auto; }
   .vista-caja #ultimaLista { margin-top: 1rem; }
+
+  /* Ventas: a la izquierda se elige; a la derecha el ticket, siempre entero a la vista */
+  .vista-ventas { padding-bottom: 0; }
+  .venta { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(23rem, 1fr); gap: var(--hueco); align-items: start; }
+  .venta-buscar { padding: 1rem 1.2rem; margin-bottom: var(--hueco); }
+  .venta-buscar .buscador input { min-height: 3.8rem; font-size: 1.3rem; }
+  .venta-pista { min-height: 1.5em; }
+  .venta-rubros { flex-wrap: wrap; margin: 0 0 12px; padding: 0; }
+  .venta-grilla { grid-template-columns: repeat(auto-fill, minmax(9.2rem, 1fr)); gap: 10px; }
+  .venta-boton { min-height: 5.4rem; }
+  .venta-boton .cifra { font-size: 1.5rem; }
+  .venta-ticket, .venta-ticket.abierto {
+    position: sticky; inset: var(--margen) auto auto; z-index: auto; height: calc(100dvh - var(--alto-encabezado) - var(--margen)); max-height: none;
+    padding: 1rem 1.2rem 1.2rem; border: none; border-radius: var(--radio); box-shadow: none;
+  }
+  .venta-ticket:not(.abierto) .venta-renglones { display: block; }
+  .venta-ticket:not(.abierto) .venta-vuelto { display: flex; }
+  .venta-ticket:not(.abierto) .venta-otros { display: grid; }
+  .venta-ultimo { min-height: 4.2rem; padding: 0.6rem 1rem; }
+  .venta-ultimo strong { font-size: 1.15rem; }
+  .venta-ultimo .cifra { font-size: 2.3rem; }
+  .venta-renglon .cifra { font-size: 1.6rem; }
+  .venta-total { cursor: default; }
+  .venta-total[aria-expanded] span::after { content: none; }
+  .venta-total .cifra { font-size: 5rem; }
+  .venta-vuelto { min-height: 1.5em; font-size: 1rem; }
+  .venta-pie .btn-anotar { font-size: 1.6rem; }
+  .ticket-vista .ticket { zoom: 1.3; }
+  .teclado .money-input { font-size: 2.6rem; }
+
+  /* Precios sin código */
+  .vista-precios > .precios-modo { margin: 0; }
+  .precio-grupos { columns: 25rem; column-gap: var(--hueco); }
+  .precio-grupos section { break-inside: avoid-column; }
+  .precio-grupos section:first-child h3 { margin-top: 0; }
+  #sinCodigo > .btn { width: auto; min-width: 16rem; }
 
   /* Vencimientos: una columna por urgencia */
   .vista-vencimientos .numeros { margin-bottom: var(--hueco); }

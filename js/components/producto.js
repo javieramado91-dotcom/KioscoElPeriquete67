@@ -4,6 +4,7 @@ import { formatearMoneda } from "../utils/format.js";
 import { estadoVencimiento, textoDias } from "../utils/vencimientos.js";
 import { escaparHTML } from "../utils/html.js";
 import { RUBROS } from "../utils/rubros.js";
+import { sinCodigo } from "../services/productos.service.js";
 
 export const descripcion = (p) => [p.marca, p.detalle].filter(Boolean).join(" · ");
 
@@ -22,7 +23,7 @@ export const fichaPrecio = (p) => `
     <div class="ficha-cuerpo">
       <p>${escaparHTML(descripcion(p))}</p>
       <div class="ficha-monto cifra">${formatearMoneda(p.precio)}</div>
-      <p>${p.cantidad > 0 ? `Quedan ${p.cantidad} en stock` : "Sin stock cargado"}</p>
+      <p>${p.por_peso ? "el kilo" : p.cantidad > 0 ? `Quedan ${p.cantidad} en stock` : "Sin stock cargado"}</p>
     </div>
   </article>`;
 
@@ -42,6 +43,6 @@ export function contenidoProducto(p, { conVencimiento = false } = {}) {
     </div>
     <div class="fila-numero">
       <strong class="cifra">${formatearMoneda(p.precio)}</strong>
-      <span>${p.cantidad > 0 ? `${p.cantidad} u.` : "sin stock"}</span>
+      <span>${p.por_peso ? "el kilo" : p.cantidad > 0 ? `${p.cantidad} u.` : sinCodigo([p]).length ? "cada uno" : "sin stock"}</span>
     </div>`;
 }

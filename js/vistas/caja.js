@@ -36,6 +36,14 @@ function filaIngreso(i) {
         <strong class="cifra">${formatearMoneda(i.monto)}</strong>
         <span class="caja-lapiz">${icono("flecha")}</span></a></li>`;
   }
+  if (i.venta) { // salió de un ticket: el detalle y la anulación están en Ventas
+    return `
+      <li><a href="ventas.html" data-seccion="ventas" data-accion="venta:${escaparHTML(i.id)}" class="fila caja-fila${i.anulado_en ? " quitado" : ""}">
+        <span class="caja-hora">${horaDe(i.anotado_en)}</span>
+        <span class="fila-texto"><span>Venta</span>${i.anulado_en ? '<span class="estado">Anulada</span>' : i.pendiente && demorada(i) ? '<span class="estado estado-pronto">Sin subir</span>' : ""}</span>
+        <strong class="cifra">${formatearMoneda(i.monto)}</strong>
+        <span class="caja-lapiz">${icono("flecha")}</span></a></li>`;
+  }
   const estado = i.anulado_en ? '<span class="estado">Quitado</span>'
     : i.error ? `<span class="estado estado-vencido">${escaparHTML(i.error)}</span>`
     : i.pendiente && demorada(i) ? '<span class="estado estado-pronto">Sin subir</span>' : "";
@@ -147,6 +155,7 @@ export async function montar({ raiz, $, senal }) {
             </div>
             <p class="caja-pista" id="pista" aria-live="polite"></p>
             <button type="submit" class="btn btn-grande btn-anotar">Anotar</button>
+            <p class="ayuda">Lo que cobrás en <a href="ventas.html" data-seccion="ventas">Ventas</a> ya se suma solo: acá no lo anotes de nuevo.</p>
           </form>
           <button type="button" class="btn btn-oscuro btn-grande" id="btnCerrarCaja">Cerrar la caja</button>
         </div>

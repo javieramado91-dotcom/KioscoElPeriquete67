@@ -15,6 +15,7 @@ import { formatearMoneda, hoyISO, fechaFriendly, nombreMes } from "../utils/form
 import { escaparHTML } from "../utils/html.js";
 
 const ACCESOS = [
+  ["ventas", "ventas", "Vender"],
   ["caja", "caja", "Caja"],
   ["precios", "escanear", "Consultar precios"],
   ["inventario", "stock", "Stock"],

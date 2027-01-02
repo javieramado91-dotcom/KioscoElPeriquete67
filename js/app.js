@@ -12,7 +12,8 @@
 //    ctx.user, ctx.perfil, ctx.admin
 //    ctx.senal    AbortSignal: se corta al salir de la sección
 //    ctx.accion   lo que traía el enlace en data-accion: "escanear",
-//                 "codigo:779..." (Precios) o "cliente:id" (Cuentas)
+//                 "sin-codigo", "codigo:779..." (Precios), "cliente:id" (Cuentas)
+//                 o "venta:id" (Ventas)
 //    ctx.datos    ctx.datos(clave, traer, pintar): muestra lo
 //                 guardado al instante y después lo nuevo.
 //                 Con un 4º parámetro en true (después de guardar)
@@ -34,12 +35,13 @@ import { escaparHTML } from "./utils/html.js";
 // `barra`: lugar en la barra de abajo del celular (sin número, no aparece).
 const SECCIONES = {
   inicio: { titulo: "Inicio", icono: "inicio", barra: 1, cargar: () => import("./vistas/inicio.js") },
-  caja: { titulo: "Caja", icono: "caja", barra: 2, cargar: () => import("./vistas/caja.js") },
+  ventas: { titulo: "Ventas", icono: "ventas", barra: 2, cargar: () => import("./vistas/ventas.js") },
+  caja: { titulo: "Caja", icono: "caja", barra: 4, cargar: () => import("./vistas/caja.js") },
   precios: { titulo: "Precios", corto: "Escanear", icono: "escanear", barra: 3, cargar: () => import("./vistas/precios.js") },
-  inventario: { titulo: "Stock", icono: "stock", barra: 4, cargar: () => import("./vistas/inventario.js") },
+  inventario: { titulo: "Stock", icono: "stock", barra: 5, cargar: () => import("./vistas/inventario.js") },
   cuentas: { titulo: "Cuentas corrientes", icono: "cuentas", cargar: () => import("./vistas/cuentas.js") },
   vencimientos: { titulo: "Vencimientos", icono: "vencimientos", cargar: () => import("./vistas/vencimientos.js") },
-  estadisticas: { titulo: "Estadísticas", corto: "Resumen", icono: "estadisticas", barra: 5, cargar: () => import("./vistas/estadisticas.js") },
+  estadisticas: { titulo: "Estadísticas", icono: "estadisticas", cargar: () => import("./vistas/estadisticas.js") },
   // Para un día en que no se usó la caja: se entra desde ahí, no está en el menú.
   ganancias: { titulo: "Cargar un día a mano", dentroDe: "caja", cargar: () => import("./vistas/ganancias.js") },
 };
@@ -181,9 +183,9 @@ window.addEventListener("focus", () => {
 try {
   sesion = await abrirSesion();
   dibujarMarco();
-  // La pistola consulta precios solo en Precios (y en Stock abre o carga el
-  // producto). En el resto no hace nada, pero se avisa para que no desconcierte.
-  alPasarPistola(() => avisar("Para ver un precio con la pistola, entrá en Precios."));
+  // La pistola vende en Ventas, consulta en Precios y en Stock abre o carga el
+  // producto. En el resto no hace nada, pero se avisa para que no desconcierte.
+  alPasarPistola(() => avisar("La pistola funciona en Ventas, para cobrar, y en Precios, para consultar."));
   // precios.html?escanear=1: acceso directo del ícono del celular.
   const accion = new URLSearchParams(location.search).has("escanear") ? "escanear" : null;
   if (location.search) history.replaceState(null, "", location.pathname);

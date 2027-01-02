@@ -31,6 +31,17 @@
   ],
   "shortcuts": [
     {
+      "name": "Vender",
+      "short_name": "Vender",
+      "url": "/pages/ventas.html",
+      "icons": [
+        {
+          "src": "/assets/icono-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "Escanear precio",
       "short_name": "Escanear",
       "url": "/pages/precios.html?escanear=1",
