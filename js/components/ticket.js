@@ -99,7 +99,7 @@ async function dibujarTicket(venta, cliente) {
       escribir(monto, ANCHO - BORDE, y, "right");
       letra(34, 600);
       partir(r.nombre, libre).forEach((linea, i) => { if (i) y += 42; escribir(linea, BORDE, y); });
-      if (textoCantidad(r)) { letra(27); escribir(textoCantidad(r), BORDE, y += 38); }
+      if (textoCantidad(r)) { letra(27); for (const linea of partir(textoCantidad(r), util)) escribir(linea, BORDE, y += 38); }
     }
     raya(y += 30);
     letra(40, 700);
