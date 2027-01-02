@@ -69,13 +69,13 @@ test("redondea el importe y deja el peso como se pesó", () => {
   const r = renglonDe(jamon, 237, 2800);
   assert.equal(r.cantidad, 237);
   assert.equal(totalDe([r]), 2800);
-  assert.equal(llano(textoCantidad(r)), "237 g a $ 12.000 el kilo, redondeado");
-  assert.equal(llano(textoCantidad(renglonDe(jamon, 167, 2000))), "167 g a $ 12.000 el kilo"); // por plata
+  assert.equal(llano(textoCantidad(r)), "237 g a $ 12.000/kg, redondeado");
+  assert.equal(llano(textoCantidad(renglonDe(jamon, 167, 2000))), "167 g a $ 12.000/kg"); // por plata
 });
 
 test("textos del renglón", () => {
   assert.equal(textoPeso(1250), "1,25 kg");
-  assert.equal(llano(textoCantidad(renglonDe(jamon, 237))), "237 g a $ 12.000 el kilo");
+  assert.equal(llano(textoCantidad(renglonDe(jamon, 237))), "237 g a $ 12.000/kg");
   assert.equal(llano(textoCantidad(renglonDe(alfajor, 2))), "2 × $ 1.200");
   assert.equal(textoCantidad(renglonDe(alfajor, 1)), "");
   assert.equal(codigoTicket("a1b2c3d4-e5f6"), "A1B2C");
