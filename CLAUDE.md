@@ -2,7 +2,7 @@
 
 > **Leé esto primero al empezar cada sesión.** Resume qué es el proyecto, cómo está
 > hecho, cómo se publica y todo lo construido hasta hoy.
-> **Última actualización: 2027-01-01.**
+> **Última actualización: 2027-01-02.**
 
 > **Migración terminada:** consultar `MIGRACION_FIREBASE_SUPABASE.md`.
 > Producción usa Supabase tanto para Authentication como para los datos del
@@ -59,7 +59,8 @@ js/nucleo/            -> sesion, datos (copia local + actualización), avisos (m
                          confirmaciones), capa (ventanas y botón "atrás"), pistola (lector USB), iconos
 js/components/        -> lector (pide un código: pistola en la PC, cámara en el celular), scanner (cámara),
                          alta-rapida (carga escaneando), producto (fila y cartel del precio),
-                         ultimos-dias (Inicio y Cargar ganancia en la PC)
+                         ultimos-dias (Inicio y Cargar ganancia en la PC), teclado (peso, importe y corregir),
+                         ticket (no fiscal), falta-codigo (código desconocido al vender), sin-codigo (precios)
 js/services/          -> acceso a Supabase y al catálogo gratuito de códigos
 js/utils/             -> format, codigos, rubros, vencimientos, feriados, html (escaparHTML), pantalla (¿es PC?)
 js/vendor/            -> librerías de terceros en copia local (ver LEEME.md)
@@ -94,7 +95,9 @@ firebase/             -> referencia histórica y rollback; no se carga en produc
    edita; eliminar está adentro (solo admin).
 5. **Precios** — con la cámara, por texto o con la pistola. Si el código no está, se
    carga en el momento. El botón amarillo del medio abre directo la cámara, igual que
-   `precios.html?escanear=1`.
+   `precios.html?escanear=1` (estando en Ventas, ese botón lee para la venta). El filtro **Por peso y sin
+   código** (`components/sin-codigo.js`) es una planilla: se escribe el precio y Enter pasa al de abajo.
+   Trae nombres comunes sin precio (`utils/comunes.js`); un precio nunca se inventa.
 6. **Vencimientos** — agrupa por estado y ordena por rubro, con filtro y resumen.
 7. **Estadísticas** — números, gráficos (Chart.js) y detalle de ganancias.
 8. **Cuentas Corrientes** — **fiado**. En la PC se ven juntas la lista y la cuenta elegida; en el
@@ -111,6 +114,8 @@ firebase/             -> referencia histórica y rollback; no se carga en produc
 9. **Caja** (`caja`) — abrir a la mañana, anotar lo que paga cada cliente y cerrar a la noche. Al cerrar,
    el total queda en `ganancias` del día en que se ABRIÓ. Ver "Caja" más abajo.
 
+10. **Ventas** (`ventas`) — el mostrador: sumar, cobrar y ticket no fiscal. Ver "Ventas" más abajo.
+
 **Lector de códigos** (`components/scanner.js`): usa el lector propio de Chrome en Android y, en los
 demás, la copia local de `js/vendor/`. Exige dos lecturas iguales y dígito de control válido. Si la
 cámara falla explica por qué y deja usar una foto o escribir el código. Los códigos se comparan con
@@ -118,11 +123,11 @@ cámara falla explica por qué y deja usar una foto o escribir el código. Los c
 
 **Pistola lectora** (`nucleo/pistola.js`, solo en equipos con mouse): reconoce la ráfaga de teclas en
 cualquier pantalla, sin hacer clic antes, termine en Enter, Tab o nada. Deja como estaba el campo
-enfocado y nunca guarda ni confirma. El precio se consulta **solo en Precios** (y a futuro en Ventas;
-lo pidió Javier); Stock abre el producto o lo carga si falta; en el resto solo avisa. Para que una
+enfocado y nunca guarda ni confirma. El precio se consulta **solo en Precios y en Ventas**
+(lo pidió Javier); Stock abre el producto o lo carga si falta; en el resto solo avisa. Para que una
 sección la atienda: `alPasarPistola(fn, ctx.senal)`; si `fn` devuelve `false`, sigue el anterior. Para
-pedir un código usar `leerCodigo()` de `components/lector.js`, no la cámara directo. Para Ventas se
-reusan `fichaPrecio()` y `contenidoProducto()` de `components/producto.js`, `buscarEnListaPorCodigo()` y
+pedir un código usar `leerCodigo()` de `components/lector.js`, no la cámara directo. Hay para
+reusar `fichaPrecio()` y `contenidoProducto()` de `components/producto.js`, `buscarEnListaPorCodigo()` y
 el recuadro amarillo `.consulta`.
 
 **Instalable:** `manifest.webmanifest` permite agregarlo a la pantalla de inicio del celular.
@@ -137,9 +142,25 @@ el recuadro amarillo `.consulta`.
 - Una ganancia cargada a mano no se pisa sin preguntar. Las que escribe la caja llevan `datos_origen.caja_id`.
 - El importe rechaza 8 cifras seguidas: la pistola nunca puede quedar como plata.
 
+### Ventas
+- Pensado para la fila. PC: un solo campo; la pistola suma sola, un nombre busca, un número es un importe
+  suelto, Enter agrega y Enter con el campo vacío cobra (con 600 ms de guarda: el Enter de la pistola no cobra).
+  Lo que no lleva código son botones: por unidad un toque, por peso se abren gramos e importe.
+- **Por peso** (`components/teclado.js`): sin gramos, la plata dice cuántos son ("$2000 de jamón"); con los
+  gramos puestos, el importe es lo que se cobra y se puede redondear sin tocar el peso (lo pidió Javi).
+- `kiosco.venta_guardar` y `venta_anular` son lo único que escribe `ventas`. Lo cobrado entra a la caja del día
+  **una sola vez**, con el mismo id de la venta; no hay que anotarlo en Caja. Lo que va a cuenta es un `cargo`
+  en `movimientos` y entra a la caja recién cuando se paga. Sin caja abierta, se abre sola.
+- Sin internet se sigue vendiendo: va a la misma cola de la caja (`periquete:caja:cola`), en orden.
+- El stock baja solo donde había cantidad cargada, no en lo que va por peso, y nunca queda negativo ni frena.
+- La venta en curso y las que están en espera viven en el equipo (`periquete:venta`).
+- El ticket dice que no es factura. No poner dirección, CUIT ni teléfono que Javi no haya dado.
+- Necesita la migración `20270102050000`, que va **antes** que la pantalla. Cuentas: `js/utils/venta.js`.
+
 ### Modelo de datos clave
+- **`ventas`**: id (lo pone el equipo), hecha_en, total, renglones (jsonb), cliente_id, descontado, anulada_en.
 - **`cajas`**: fecha (única), abierta_en, cerrada_en, total. **`caja_ingresos`**: caja_id, monto, anotado_en, anulado_en.
-- **`productos`**: nombre, marca, detalle, precio, **cantidad** (stock, para futuro módulo de ventas),
+- **`productos`**: nombre, marca, detalle, precio, **cantidad** (stock), **por_peso** (el precio es del kilo),
   codigo_barras, rubro, **tiene_vencimiento** (bool), fecha_vencimiento, creado_por, fecha_creacion.
   (Modelo viejo `perecedero`/`tipo_vencimiento`/`clasificacion_*` quedó OBSOLETO; el código tiene
   compatibilidad para leer datos viejos.)
@@ -185,7 +206,6 @@ el recuadro amarillo `.consulta`.
 - Sumar las novedades pendientes (pizarra) al mensaje de WhatsApp.
 - Cambiar el favicon por el logo redondo (opcional).
 - Logo con **fondo transparente** (queda mejor sobre la barra roja).
-- Futuro módulo de **Ventas** (descontaría la `cantidad`/stock de productos).
 
 ## 9. Memoria adicional
 
