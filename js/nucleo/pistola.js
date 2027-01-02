@@ -19,7 +19,9 @@ import { limpiarCodigo } from "../utils/codigos.js";
 const ENTRE_TECLAS_MS = 80; // una persona no sostiene esta velocidad
 const ESPERA_FINAL_MS = 160; // sin Enter ni Tab: se da por terminado
 const COLA_MS = 250; // algunas mandan Enter dos veces
-const MINIMO = 8; // el código más corto de un producto (EAN-8)
+// Ocho caracteres o más (EAN-8 es el más corto) y algún número. Con "+" o ","
+// es un importe ("1200+850"), no un código.
+const PARECE_LEIDO = /^(?=.*\d)[^+,]{8,}$/;
 
 const conMouse = window.matchMedia("(hover: hover) and (pointer: fine)");
 
@@ -75,7 +77,7 @@ function alTeclear(e) {
   if (!usaPistola() || ["Shift", "CapsLock", "NumLock"].includes(e.key)) return;
 
   if (e.key === "Enter" || e.key === "Tab") {
-    const termina = texto.length >= MINIMO && /\d/.test(texto) && e.timeStamp - ultima <= ESPERA_FINAL_MS;
+    const termina = PARECE_LEIDO.test(texto) && e.timeStamp - ultima <= ESPERA_FINAL_MS;
     if (termina || e.timeStamp - leidoEn < COLA_MS) {
       e.preventDefault();
       e.stopImmediatePropagation();
