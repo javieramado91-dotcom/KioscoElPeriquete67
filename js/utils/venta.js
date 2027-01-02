@@ -35,7 +35,11 @@ export function importeDe({ por_peso, cantidad, precio }) {
 /** Cuántos gramos son "$2000 de jamón". */
 export const gramosPor = (importe, precioKilo) => Math.round((importe / precioKilo) * 1000);
 
-/** `importe` solo si se vendió por plata ("$2000 de jamón"): ese monto manda. */
+/** Los $100 de abajo y de arriba: 2844 -> [2800, 2900]. Vacío si ya es redondo. */
+export const redondeos = (importe) =>
+  (importe % 100 ? [Math.floor(importe / 100) * 100, Math.ceil(importe / 100) * 100].filter(Boolean) : []);
+
+/** `importe` si se vendió por plata ("$2000 de jamón") o se redondeó: ese monto manda. */
 export function renglonDe(producto, cantidad, importe = null) {
   const r = { producto_id: producto.id, nombre: producto.nombre, por_peso: Boolean(producto.por_peso), cantidad, precio: Number(producto.precio) };
   return { ...r, importe: importe ?? importeDe(r) };
@@ -55,17 +59,21 @@ export function sumarRenglon(renglones, nuevo) {
 export const totalDe = (renglones) => renglones.reduce((s, r) => s + centavos(r.importe), 0) / 100;
 
 /** "2 × $ 1.200" · "237 g a $ 12.000 el kilo" · "" si es uno solo. */
-export function textoCantidad({ por_peso, cantidad, precio }) {
-  if (por_peso) return `${textoPeso(cantidad)} a ${formatearMoneda(precio)} el kilo`;
+export function textoCantidad({ por_peso, cantidad, precio, importe }) {
+  if (por_peso) {
+    // Por plata, los gramos salen de una cuenta: una diferencia de menos de un gramo no es un redondeo.
+    const redondeado = importe != null && Math.abs(importe - importeDe({ por_peso, cantidad, precio })) > precio / 1000;
+    return `${textoPeso(cantidad)} a ${formatearMoneda(precio)} el kilo${redondeado ? ", redondeado" : ""}`;
+  }
   return cantidad === 1 ? "" : `${cantidad} × ${formatearMoneda(precio)}`;
 }
 
 /** Con qué billetes puede pagar y cuánto hay que darle: [[10000, 2700], ...] */
 export function vueltos(total) {
-  const pagos = [1000, 2000, 10000, 20000]
+  const pagos = [1000, 10000, 20000]
     .map((billete) => Math.ceil(total / billete) * billete)
     .filter((pago, i, todos) => pago > total && todos.indexOf(pago) === i);
-  return pagos.slice(-3).map((pago) => [pago, (centavos(pago) - centavos(total)) / 100]);
+  return pagos.map((pago) => [pago, (centavos(pago) - centavos(total)) / 100]);
 }
 
 /** Letras cortas para nombrar un ticket; salen del id, así existen sin internet. */

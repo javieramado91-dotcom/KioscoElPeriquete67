@@ -6,7 +6,8 @@
 //  En la PC se escribe con el teclado: Tab cambia de campo y
 //  Enter acepta.
 //
-//    pesar(producto)          gramos o plata; se calculan entre sí
+//    pesar(producto)          gramos o plata. Con el peso puesto, la plata es el
+//                             importe final: se redondea y el peso no cambia
 //    pedirImporte()           un importe suelto
 //    editarRenglon(renglon)   cantidad o peso, y precio
 //
@@ -19,7 +20,7 @@ import { avisar, preguntar } from "../nucleo/avisos.js";
 import { alPasarPistola } from "../nucleo/pistola.js";
 import { leerImporte } from "../utils/caja.js";
 import { formatearMoneda, montoEditable } from "../utils/format.js";
-import { gramosPor, importeDe, leerPeso, renglonDe, renglonSuelto, textoPeso } from "../utils/venta.js";
+import { gramosPor, importeDe, leerPeso, redondeos, renglonDe, renglonSuelto, textoPeso } from "../utils/venta.js";
 import { escaparHTML } from "../utils/html.js";
 
 const RARO = 300000; // un importe suelto de acá para arriba suele ser un cero de más
@@ -28,8 +29,9 @@ const conTeclado = matchMedia("(pointer: fine)");
 
 /**
  * campos: [{ id, rotulo, valor, signo, tecla }]  tecla: la de abajo a la izquierda ("," o "00")
- * calcular(id, valores) -> { otros, boton, resultado, error }
+ * calcular(id, valores) -> { otros, boton, resultado, error, pista, detalle, redondeos }
  *   otros: lo que cambia en los demás campos; sin resultado no se puede aceptar.
+ *   redondeos: renglones que se aceptan con un toque, al lado de la pista.
  */
 function pedirNumeros({ titulo, sub = "", campos, atajos = "", extra = "", calcular, alAbrir }) {
   return new Promise((resolve) => {
@@ -48,7 +50,7 @@ function pedirNumeros({ titulo, sub = "", campos, atajos = "", extra = "", calcu
               <span class="money-input">${c.signo ? `<span class="money-symbol">${c.signo}</span>` : ""}
                 <input type="text" id="t-${c.id}" data-campo="${c.id}" inputmode="${conTeclado.matches ? "decimal" : "none"}" autocomplete="off" placeholder="0" value="${escaparHTML(c.valor ?? "")}" /></span></label>`).join("")}
         </div>
-        <p class="teclado-pista" role="status"></p>
+        <div class="teclado-pista"><p role="status"></p><span class="teclado-redondeos"></span></div>
         ${conTeclado.matches ? "" : `<div class="teclas">
           ${["1", "2", "3", "4", "5", "6", "7", "8", "9", "extra", "0", "borrar"].map((t) => `
             <button type="button" data-tecla="${t}"${t === "borrar" ? ' aria-label="Borrar"' : ""}>${t === "borrar" ? "⌫" : t === "extra" ? "" : t}</button>`).join("")}
@@ -61,6 +63,7 @@ function pedirNumeros({ titulo, sub = "", campos, atajos = "", extra = "", calcu
 
     const form = overlay.querySelector("form");
     const pista = overlay.querySelector(".teclado-pista");
+    const redondeos = overlay.querySelector(".teclado-redondeos");
     const aceptar = overlay.querySelector('[type="submit"]');
     const input = (id) => overlay.querySelector(`[data-campo="${id}"]`);
     let activo = campos[0].id;
@@ -83,7 +86,8 @@ function pedirNumeros({ titulo, sub = "", campos, atajos = "", extra = "", calcu
       for (const [otro, valor] of Object.entries(actual.otros || {})) input(otro).value = valor;
       aceptar.innerHTML = actual.boton || "Agregar";
       aceptar.disabled = !actual.resultado;
-      pista.textContent = actual.error || actual.pista || "";
+      pista.firstElementChild.innerHTML = `${escaparHTML(actual.error || actual.pista || "")}${actual.detalle ? `<small>${escaparHTML(actual.detalle)}</small>` : ""}`;
+      redondeos.innerHTML = (actual.redondeos || []).map((r) => `<button type="button" class="chip" data-listo="${escaparHTML(JSON.stringify(r))}">${formatearMoneda(r.importe)}</button>`).join("");
       pista.classList.toggle("mal", Boolean(actual.error));
     }
     function activar(id, seleccionar = true) {
@@ -126,23 +130,40 @@ function pedirNumeros({ titulo, sub = "", campos, atajos = "", extra = "", calcu
 }
 
 const GRAMOS = { id: "gramos", rotulo: "Peso <small>gramos</small>", tecla: "," };
-const PESOS = { id: "pesos", rotulo: "O por plata", signo: "$", tecla: "00" };
+const PESOS = { id: "pesos", rotulo: "Importe final", signo: "$", tecla: "00" };
 
-/** Gramos ⇄ pesos de un producto por kilo. */
-function calcularPeso(producto, accion) {
+/**
+ * Gramos y pesos de un producto por kilo. Manda lo que se escribió primero:
+ * sin peso, la plata dice cuántos gramos son ("$2000 de jamón"); con el peso
+ * puesto, la plata es lo que se cobra y el peso queda como salió de la balanza.
+ */
+function calcularPeso(producto, accion, pesado = null) {
   return (id, { gramos, pesos }) => {
     if (id === "gramos") {
       const g = leerPeso(gramos);
+      pesado = null;
       if (!gramos) return { otros: { pesos: "" }, boton: accion };
       if (Number.isNaN(g)) return { otros: { pesos: "" }, boton: accion, error: "Escribí el peso así: 250 o 0,250" };
       const renglon = renglonDe(producto, g);
       if (!renglon.importe) return { otros: { pesos: "" }, boton: accion };
-      return { otros: { pesos: montoEditable(renglon.importe) }, pista: `Son ${textoPeso(g)}`, boton: `${accion} ${formatearMoneda(renglon.importe)}`, resultado: renglon };
+      pesado = g;
+      const redondos = redondeos(renglon.importe).map((monto) => renglonDe(producto, g, monto));
+      return {
+        otros: { pesos: montoEditable(renglon.importe) },
+        pista: `Son ${textoPeso(g)}`, detalle: redondos.length ? "Redondear a" : "", redondeos: redondos,
+        boton: `${accion} ${formatearMoneda(renglon.importe)}`, resultado: renglon,
+      };
     }
     const { monto, error } = leerImporte(pesos);
+    if (pesado) {
+      const pista = `Son ${textoPeso(pesado)}`;
+      const exacto = renglonDe(producto, pesado).importe;
+      if (!monto) return { boton: accion, error, pista, detalle: `A ${formatearMoneda(exacto)}` };
+      return { pista, detalle: monto === exacto ? "" : `Daba ${formatearMoneda(exacto)}`, boton: `${accion} ${formatearMoneda(monto)}`, resultado: renglonDe(producto, pesado, monto) };
+    }
     const g = monto ? gramosPor(monto, producto.precio) : 0;
     if (!g) return { otros: { gramos: "" }, boton: accion, error };
-    return { otros: { gramos: String(g) }, pista: `Son ${textoPeso(g)}`, boton: `${accion} ${formatearMoneda(monto)}`, resultado: renglonDe(producto, g, monto) };
+    return { otros: { gramos: String(g) }, pista: `Son ${textoPeso(g)}`, boton: `${accion} ${formatearMoneda(monto)}`, resultado: { ...renglonDe(producto, g, monto), por_plata: true } };
   };
 }
 
@@ -180,14 +201,16 @@ export function editarRenglon(renglon) {
   const sacar = `<button type="button" class="btn btn-suave btn-borrar" data-listo='{"sacar":true}'>${icono("borrar")} Sacarlo de la venta</button>`;
   if (renglon.por_peso) {
     const igual = { gramos: String(renglon.cantidad), pesos: montoEditable(renglon.importe) };
-    const calcular = calcularPeso({ ...renglon, id: renglon.producto_id }, "Dejar en");
+    const redondos = redondeos(renglon.importe).map((importe) => ({ ...renglon, importe }));
+    const paraRedondear = redondos.length ? { pista: "Redondear a", redondeos: redondos } : {};
+    const calcular = calcularPeso({ ...renglon, id: renglon.producto_id }, "Dejar en", renglon.por_plata ? null : renglon.cantidad);
     return pedirNumeros({
       titulo: renglon.nombre,
       sub: `${formatearMoneda(renglon.precio)} el kilo`,
       campos: [{ ...GRAMOS, valor: igual.gramos }, { ...PESOS, valor: igual.pesos }],
       extra: sacar,
       calcular: (id, v) => (v.gramos === igual.gramos && v.pesos === igual.pesos // sin tocar, queda como se vendió
-        ? { boton: `Dejar en ${formatearMoneda(renglon.importe)}`, resultado: renglon } : calcular(id, v)),
+        ? { boton: `Dejar en ${formatearMoneda(renglon.importe)}`, resultado: renglon, ...paraRedondear } : calcular(id, v)),
     });
   }
   const fijar = renglon.producto_id
