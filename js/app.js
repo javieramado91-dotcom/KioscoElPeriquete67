@@ -27,7 +27,6 @@ import { conDatos } from "./nucleo/datos.js";
 import { avisar, preguntar, textoError } from "./nucleo/avisos.js";
 import { icono } from "./nucleo/iconos.js";
 import { alPasarPistola } from "./nucleo/pistola.js";
-import { mostrarCartel, cerrarCartel } from "./components/cartel.js";
 import { esAdmin } from "./services/usuarios.service.js";
 import { fechaFriendly, hoyISO } from "./utils/format.js";
 import { escaparHTML } from "./utils/html.js";
@@ -94,7 +93,6 @@ async function mostrar(id, { accion = null, arriba = true } = {}) {
   const corte = new AbortController();
   actual = { id, corte, dia: hoyISO() };
   ponerFecha();
-  cerrarCartel();
 
   const seccion = SECCIONES[id];
   document.title = `${seccion.titulo} · El Periquete`;
@@ -181,11 +179,9 @@ window.addEventListener("focus", () => {
 try {
   sesion = await abrirSesion();
   dibujarMarco();
-  // Inicio, Precios y Stock atienden la pistola a su manera; en el resto, o con
-  // una ventana abierta, el precio sale en un cartel sin interrumpir nada.
-  alPasarPistola((codigo) => {
-    if (!document.querySelector("dialog[open]")) mostrarCartel(codigo);
-  });
+  // La pistola consulta precios solo en Precios (y en Stock abre o carga el
+  // producto). En el resto no hace nada, pero se avisa para que no desconcierte.
+  alPasarPistola(() => avisar("Para ver un precio con la pistola, entrá en Precios."));
   // precios.html?escanear=1: acceso directo del ícono del celular.
   const accion = new URLSearchParams(location.search).has("escanear") ? "escanear" : null;
   if (location.search) history.replaceState(null, "", location.pathname);

@@ -58,8 +58,8 @@ js/vistas/            -> una sección por archivo; exporta montar(ctx)
 js/nucleo/            -> sesion, datos (copia local + actualización), avisos (mensajes y
                          confirmaciones), capa (ventanas y botón "atrás"), pistola (lector USB), iconos
 js/components/        -> lector (pide un código: pistola en la PC, cámara en el celular), scanner (cámara),
-                         alta-rapida (carga escaneando), producto (fila y cartel), cartel (precio flotante),
-                         consulta-precio y ultimos-dias (Inicio en la PC)
+                         alta-rapida (carga escaneando), producto (fila y cartel del precio),
+                         ultimos-dias (Inicio y Cargar ganancia en la PC)
 js/services/          -> acceso a Supabase y al catálogo gratuito de códigos
 js/utils/             -> format, codigos, rubros, vencimientos, feriados, html (escaparHTML), pantalla (¿es PC?)
 js/vendor/            -> librerías de terceros en copia local (ver LEEME.md)
@@ -84,7 +84,7 @@ firebase/             -> referencia histórica y rollback; no se carga en produc
 
 1. **Login** (`index.html` + `js/login.js`) — Supabase Auth, con recuperación de contraseña.
 2. **Inicio** — lo que entró hoy y en el mes, productos por vencer y accesos. En la PC, en lugar de
-   los accesos: consulta de precios, últimos 7 días y quién debe.
+   los accesos: últimos 7 días y quién debe. La consulta de precios NO va acá (lo pidió Javier).
 3. **Ganancias** — carga diaria de lo que entró (1 registro por día, id = fecha).
 4. **Stock** (`inventario`) — dos formas de cargar: **escaneando** (`components/alta-rapida.js`:
    escanear → una pantalla con lo que falte → guardar → siguiente) y **paso a paso** (asistente de
@@ -106,10 +106,12 @@ cámara falla explica por qué y deja usar una foto o escribir el código. Los c
 
 **Pistola lectora** (`nucleo/pistola.js`, solo en equipos con mouse): reconoce la ráfaga de teclas en
 cualquier pantalla, sin hacer clic antes, termine en Enter, Tab o nada. Deja como estaba el campo
-enfocado y nunca guarda ni confirma. Inicio y Precios muestran el precio; Stock abre el producto o lo
-carga si falta; en el resto (o con una ventana abierta) el precio sale en un cartel flotante. Para
-que una pantalla la atienda distinto: `alPasarPistola(fn, ctx.senal)`; si `fn` devuelve `false`, sigue
-el anterior. Para pedir un código usar `leerCodigo()` de `components/lector.js`, no la cámara directo.
+enfocado y nunca guarda ni confirma. El precio se consulta **solo en Precios** (y a futuro en Ventas;
+lo pidió Javier); Stock abre el producto o lo carga si falta; en el resto solo avisa. Para que una
+sección la atienda: `alPasarPistola(fn, ctx.senal)`; si `fn` devuelve `false`, sigue el anterior. Para
+pedir un código usar `leerCodigo()` de `components/lector.js`, no la cámara directo. Para Ventas se
+reusan `fichaPrecio()` y `contenidoProducto()` de `components/producto.js`, `buscarEnListaPorCodigo()` y
+el recuadro amarillo `.consulta`.
 
 **Instalable:** `manifest.webmanifest` permite agregarlo a la pantalla de inicio del celular.
 

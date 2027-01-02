@@ -29,14 +29,15 @@ import { escaparHTML } from "../utils/html.js";
 export function montar({ raiz, $, user, datos, senal, accion }) {
   const pistola = usaPistola();
   raiz.innerHTML = `
-    ${pistola
-      ? `<button type="button" class="btn btn-suave" id="btnCodigo">${icono("camara")} Usar la cámara</button>`
-      : `<button type="button" class="btn btn-principal btn-grande" id="btnCodigo">${icono("escanear")} <span>Escanear producto</span></button>`}
+    ${pistola ? "" : `<button type="button" class="btn btn-principal btn-grande" id="btnCodigo">${icono("escanear")} <span>Escanear producto</span></button>`}
     <section id="ficha" aria-live="polite"></section>
-    <div class="filtros">
+    <div class="filtros${pistola ? " consulta" : ""}">
+      ${pistola ? "<h2>Consultar un precio</h2>" : ""}
       <label class="buscador">${icono("buscar")}
-        <input type="search" id="buscador" autocomplete="off" enterkeyhint="search" aria-label="Buscar producto" placeholder="${pistola ? "Pasá la pistola o escribí el nombre" : "Buscar por nombre"}" /></label>
+        <input type="search" id="buscador" autocomplete="off" enterkeyhint="search" aria-label="Buscar producto" placeholder="${pistola ? "Nombre o código del producto" : "Buscar por nombre"}" /></label>
       <select id="filtroRubro" aria-label="Rubro"><option value="todos">Todos los rubros</option>${opcionesRubro()}</select>
+      ${pistola ? `<button type="button" class="btn btn-suave" id="btnCodigo">${icono("camara")} Usar la cámara</button>
+      <p>Pasá la pistola por el código o escribí el nombre.</p>` : ""}
     </div>
     <ul class="lista" id="resultados"></ul>
     <p id="sinResultados" class="vacio" hidden></p>`;
@@ -68,6 +69,7 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
           <button type="button" class="btn btn-oscuro btn-grande" id="btnCargar">${icono("mas")} Cargarlo ahora</button>
         </article>`;
       $("btnCargar").addEventListener("click", () => cargar(codigo));
+      if (pistola) $("btnCargar").focus(); // con Enter ya se empieza a cargar
     }
     if (!pistola) $("btnCodigo").querySelector("span").textContent = "Escanear otro";
   }
@@ -83,6 +85,7 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
         ultimo = p;
       },
     });
+    if (pistola && !senal.aborted) buscador.focus();
     if (!ultimo) return;
     if (!senal.aborted) mostrarFicha([ultimo], ultimo.codigo_barras);
     traer();

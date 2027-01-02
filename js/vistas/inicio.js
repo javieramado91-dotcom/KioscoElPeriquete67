@@ -1,13 +1,12 @@
 // Inicio: lo que entró hoy y en el mes, avisos de vencimientos y accesos.
-// En la PC, en lugar de los accesos (ya están en el menú lateral) se ven la
-// consulta de precios, los últimos días y quién debe. Eso lleva "solo-pc".
+// En la PC, en lugar de los accesos (ya están en el menú lateral) se ven los
+// últimos días y quién debe. Eso lleva "solo-pc".
 
 import { icono } from "../nucleo/iconos.js";
 import { listarProductos } from "../services/productos.service.js";
 import { listarGanancias } from "../services/ganancias.service.js";
 import { listarCuentas, calcularSaldos } from "../services/cuentas.service.js";
 import { ultimosDias } from "../components/ultimos-dias.js";
-import { htmlConsulta, activarConsulta } from "../components/consulta-precio.js";
 import { alEstarEnPC } from "../utils/pantalla.js";
 import { productosPorVencer, estadoVencimiento, textoDias } from "../utils/vencimientos.js";
 import { formatearMoneda, hoyISO, fechaFriendly, nombreMes } from "../utils/format.js";
@@ -30,15 +29,13 @@ export function montar({ raiz, $, perfil, datos, senal }) {
     <p class="saludo"><strong>Hola${perfil?.nombre ? `, ${escaparHTML(perfil.nombre)}` : ""}</strong>
       <span>${fechaFriendly(hoy).replace("Hoy · ", "")}</span></p>
 
-    <section class="consulta solo-pc">${htmlConsulta()}</section>
-
     <section class="caja-hoy" id="cajaHoy">
       <div class="caja-hoy-dia"><span>Hoy entró</span><strong class="cifra" id="hoyMonto">—</strong></div>
       <div class="caja-hoy-mes"><span>En ${nombreMes(Number(hoy.slice(5, 7)) - 1).toLowerCase()}</span><strong class="cifra" id="mesMonto">—</strong></div>
       <a href="ganancias.html" data-seccion="ganancias" class="btn btn-principal" id="btnCargarHoy" hidden>${icono("mas")} Cargar la ganancia de hoy</a>
     </section>
 
-    <section class="panel solo-pc">
+    <section class="panel panel-dias solo-pc">
       <h2 class="subtitulo">Últimos 7 días</h2>
       <div id="dias"></div>
       <a href="estadisticas.html" data-seccion="estadisticas" class="ver-mas">Ver estadísticas ${icono("flecha")}</a>
@@ -61,12 +58,7 @@ export function montar({ raiz, $, perfil, datos, senal }) {
         <a href="${id}.html" data-seccion="${id}">${icono(ico)}<span>${texto}</span></a>`).join("")}
     </nav>`;
 
-  let productosListos = () => {};
-  let productos = null;
-
   alEstarEnPC(() => {
-    productosListos = activarConsulta($, senal);
-    if (productos) productosListos(productos);
     return datos("cuentas", listarCuentas, ([clientes, movimientos]) => {
       const saldos = calcularSaldos(movimientos);
       const deudores = clientes
@@ -93,9 +85,7 @@ export function montar({ raiz, $, perfil, datos, senal }) {
       $("btnCargarHoy").hidden = Boolean(deHoy);
       $("dias").innerHTML = ultimosDias(ganancias, 7);
     }),
-    datos("productos", listarProductos, (nuevos) => {
-      productos = nuevos;
-      productosListos(productos);
+    datos("productos", listarProductos, (productos) => {
       const lista = productosPorVencer(productos, 7);
       if (!lista.length) {
         $("avisos").innerHTML = `<p class="todo-bien">${icono("listo")} Nada vence en los próximos 7 días.</p>`;

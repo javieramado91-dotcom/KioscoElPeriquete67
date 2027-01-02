@@ -216,8 +216,8 @@ export function montar({ raiz, $, user, admin, datos, senal }) {
   alPasarPistola((codigo) => {
     const [p] = buscarEnListaPorCodigo(productos, codigo);
     if ($("modalAlta").classList.contains("abierto")) {
-      if (PASOS[paso].tipo !== "codigo") return false;
-      usarCodigoEnWizard(codigo);
+      if (PASOS[paso].tipo === "codigo") usarCodigoEnWizard(codigo);
+      else avisar("Primero guardá o cerrá este producto.", "error");
     } else if (editandoId) {
       if (p?.id === editandoId) return;
       if (!p && !editCodigo.value.trim()) {

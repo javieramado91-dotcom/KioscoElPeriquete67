@@ -393,10 +393,11 @@ button.fila:active { background: var(--fondo); }
 .lector-opciones .activo { background: var(--amarillo); color: var(--tinta); }
 
 /* ---------- PISTOLA LECTORA (equipos con mouse) ---------- */
-/* Cartel con el precio, encima de cualquier sección */
-.cartel { position: fixed; z-index: 85; top: 1.2rem; left: 50%; translate: -50% 0; width: min(46rem, 92vw); border-radius: var(--radio); box-shadow: 0 0 0 5px var(--papel), 0 18px 60px rgba(26, 21, 19, 0.45); }
-.cartel .modal-cerrar { position: absolute; top: 6px; right: 6px; margin: 0; background: var(--papel); }
-.cartel .ficha-monto.cifra { font-size: 5.6rem; }
+/* Recuadro amarillo para consultar (Precios; a futuro, Ventas) */
+.consulta { padding: 16px; background: var(--amarillo); border-radius: var(--radio); }
+.consulta > h2, .consulta > p { grid-column: 1 / -1; }
+.consulta > h2 { font-size: 1.5rem; }
+.consulta input, .consulta select { border-color: var(--tinta); }
 .pistola-espera { display: grid; justify-items: center; gap: 0.6rem; margin-bottom: 1.1rem; padding: 1.6rem 1rem; border-radius: var(--radio); background: var(--amarillo); text-align: center; font-weight: 600; }
 .pistola-espera .ico { width: 3.6rem; height: 3.6rem; }
 .con-pistola .ver-mas { margin-top: 0.6rem; color: var(--tinta-suave); }
@@ -442,7 +443,6 @@ button.fila:active { background: var(--fondo); }
   .lateral-link:hover { background: var(--fondo); }
   .lateral-link[aria-current] { background: var(--rojo); color: #fff; font-weight: 600; }
   .lateral-pie { display: grid; gap: 8px; padding: 0 4px; }
-  .cartel { left: calc(50% + var(--ancho-lateral) / 2); width: min(46rem, 66vw); }
   .aviso-flotante { left: calc(50% + var(--ancho-lateral) / 2); bottom: 28px; }
 
   /* Listas largas: en dos o tres columnas, así el precio queda cerca del nombre. */
@@ -467,13 +467,15 @@ button.fila:active { background: var(--fondo); }
   .vista-precios > #btnCodigo, .vista-inventario > .acciones, .vista-cuentas > .acciones { grid-column: 2; grid-row: 1; width: auto; }
   .vista-cuentas > .filtros, .vista-cuentas > .acciones, #ficha { grid-row: 2; }
   .vista-precios > .filtros { grid-row: 1; }
+  .vista-precios > .consulta { grid-column: 1 / -1; grid-template-columns: 1fr 14rem auto; padding: 1.1rem 1.3rem; }
+  .consulta > h2 { font-size: 1.7rem; }
   .vista-precios > section:empty { display: none; }
   .acciones { grid-auto-flow: column; }
   .acciones .btn-grande, .vista-precios > .btn-grande { min-height: 2.9rem; font-size: 1rem; }
   .vista-precios > .btn-grande { margin: 0; }
   .vista-precios > .btn-grande .ico { width: 1.35em; height: 1.35em; }
   .vista-precios .buscador input { min-height: 3.6rem; font-size: 1.25rem; }
-  .vista-precios .filtros select, .vista-precios > #btnCodigo { min-height: 3.6rem; }
+  .vista-precios .filtros select, .vista-precios #btnCodigo { min-height: 3.6rem; }
   .numeros.tres { grid-template-columns: 2fr 1fr 1fr; }
   .numeros.tres .ancho { grid-column: auto; }
   .numero { padding: 0.8rem 1.1rem; }
@@ -494,28 +496,8 @@ button.fila:active { background: var(--fondo); }
     display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: auto; gap: var(--hueco);
     min-height: calc(100dvh - var(--alto-encabezado) - var(--margen));
   }
-  .consulta { position: relative; z-index: 5; grid-column: 1 / -1; display: flex; flex-direction: column; justify-content: center; padding: 1.2rem 1.3rem; background: var(--amarillo); border-radius: var(--radio); }
-  .consulta h2 { margin-bottom: 0.7rem; font-size: 1.7rem; }
-  .consulta-fila { position: relative; display: flex; gap: 10px; }
-  .consulta > p { margin-top: 0.7rem; }
-  .consulta .buscador { flex: 1; }
-  .consulta .buscador input { min-height: 3.9rem; font-size: 1.35rem; padding-left: 3.1rem; border-color: var(--tinta); }
-  .consulta .buscador .ico { left: 1rem; }
-  .consulta .btn { min-height: 3.9rem; }
-  .consulta-lista {
-    position: absolute; inset: calc(100% + 6px) 0 auto; overflow: hidden;
-    background: var(--papel); border: 2px solid var(--tinta); border-radius: var(--radio);
-  }
-  .consulta-lista li { display: flex; align-items: center; gap: 1rem; padding: 0.7rem 1.2rem; }
-  .consulta-lista li + li { border-top: 1px solid var(--linea); }
-  .consulta-lista li strong { font-size: 1.15rem; }
-  .consulta-lista li .cifra { font-size: 2.3rem; line-height: 1.1; }
-  .consulta-lista li:only-child { padding: 1.1rem 1.2rem; }
-  .consulta-lista li:only-child strong { font-size: 1.5rem; }
-  .consulta-lista li:only-child .cifra { font-size: 4.4rem; line-height: 1; }
-  .consulta-lista .ayuda { padding: 0.7rem 1.2rem; border-top: 1px solid var(--linea); }
-  .consulta-lista .ver-mas { min-height: 0; margin-left: 0.5rem; }
-  .caja-hoy { align-content: center; padding: 1.1rem 1.3rem; }
+  .caja-hoy { grid-column: 1 / -1; align-items: center; padding: 1.2rem 1.5rem; }
+  .caja-hoy .btn { width: auto; }
   .caja-hoy-dia .cifra { font-size: 3.5rem; }
   .caja-hoy.falta .caja-hoy-dia .cifra { font-size: 2.5rem; }
   .caja-hoy-mes .cifra { font-size: 1.9rem; }
@@ -556,6 +538,11 @@ button.fila:active { background: var(--fondo); }
 
   /* Ventanas */
   .modal-card { max-width: 33rem; padding: 1.3rem 1.5rem 1.5rem; }
+  .carga-rapida { max-width: 54rem; }
+  .carga-rapida form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.4rem; align-items: end; }
+  .carga-rapida form > .message, .carga-rapida .modal-acciones { grid-column: 1 / -1; }
+  .carga-rapida .modal-acciones { grid-template-columns: 2fr 1fr; }
+  .carga-rapida .modal-acciones .btn { min-height: 3.3rem; }
   .modal-detalle { max-width: 64rem; height: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.8rem; align-items: start; }
   .modal-detalle > .modal-header, .modal-detalle > .modal-acciones { grid-column: 1 / -1; }
   .modal-detalle > .modal-acciones { display: flex; justify-content: space-between; }
@@ -567,22 +554,17 @@ button.fila:active { background: var(--fondo); }
 
 /* Ventana angosta (o tablet acostada) */
 @media (min-width: 900px) and (max-width: 1179px) {
-  .caja-hoy { grid-column: 1 / -1; }
-  .caja-hoy + .panel { grid-row: span 2; }
+  .vista-inicio { grid-template-rows: auto auto 1fr; }
+  .panel-dias { grid-row: span 2; }
   .vista-inventario > .filtros, .vista-inventario > .acciones { grid-column: 1 / -1; grid-row: auto; }
 }
 @media (min-width: 900px) and (max-height: 760px) {
   .dias li { min-height: 1.9rem; }
   .vista-inicio .panel .fila { min-height: 2.7rem; padding-top: 0.25rem; padding-bottom: 0.25rem; }
-  .consulta, .caja-hoy { padding-top: 0.8rem; padding-bottom: 0.8rem; }
+  .caja-hoy { padding-top: 0.8rem; padding-bottom: 0.8rem; }
 }
 @media (min-width: 1180px) {
-  .vista-inicio { grid-template-columns: repeat(12, 1fr); grid-template-rows: auto 1fr; }
-  .vista-inicio > * { grid-column: span 4; }
-  .vista-inicio > .consulta { grid-column: span 8; }
-  /* Lugar para una tarjeta de caja: un .panel.panel-caja justo después de .caja-hoy */
-  .vista-inicio:has(> .panel-caja) > .consulta { grid-column: span 6; }
-  .vista-inicio:has(> .panel-caja) > .caja-hoy, .vista-inicio > .panel-caja { grid-column: span 3; }
+  .vista-inicio { grid-template-columns: repeat(3, 1fr); grid-template-rows: auto 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {

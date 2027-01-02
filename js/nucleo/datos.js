@@ -10,8 +10,7 @@
 const PREFIJO = "periquete:datos:";
 const pedidos = new Map(); // clave -> número del último pedido
 
-/** Lo último que se trajo, o null. */
-export function copiaDe(clave) {
+function leer(clave) {
   try {
     return JSON.parse(sessionStorage.getItem(PREFIJO + clave));
   } catch {
@@ -42,7 +41,7 @@ export async function conDatos(clave, traer, pintar, { signal, refrescar = false
   const turno = (pedidos.get(clave) || 0) + 1;
   pedidos.set(clave, turno);
 
-  const copia = copiaDe(clave);
+  const copia = leer(clave);
   if (copia && !refrescar) pintar(copia, true);
 
   const datos = await traer();
