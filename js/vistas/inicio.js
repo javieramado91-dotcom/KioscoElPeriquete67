@@ -5,11 +5,12 @@
 import { icono } from "../nucleo/iconos.js";
 import { listarProductos } from "../services/productos.service.js";
 import { listarGanancias } from "../services/ganancias.service.js";
-import { listarCuentas, calcularSaldos } from "../services/cuentas.service.js";
+import { listarSaldos } from "../services/cuentas.service.js";
 import { ultimosDias } from "../components/ultimos-dias.js";
 import { htmlConsulta, activarConsulta } from "../components/consulta-precio.js";
 import { alEstarEnPC } from "../utils/pantalla.js";
 import { productosPorVencer, estadoVencimiento, textoDias } from "../utils/vencimientos.js";
+import { estadoDeSaldo } from "../utils/cuentas.js";
 import { formatearMoneda, hoyISO, fechaFriendly, nombreMes } from "../utils/format.js";
 import { escaparHTML } from "../utils/html.js";
 
@@ -67,11 +68,9 @@ export function montar({ raiz, $, perfil, datos, senal }) {
   alEstarEnPC(() => {
     productosListos = activarConsulta($, senal);
     if (productos) productosListos(productos);
-    return datos("cuentas", listarCuentas, ([clientes, movimientos]) => {
-      const saldos = calcularSaldos(movimientos);
-      const deudores = clientes
-        .map((c) => ({ ...c, saldo: saldos[c.id] || 0 }))
-        .filter((c) => c.saldo > 0.001)
+    return datos("saldos", listarSaldos, (cuentas) => {
+      const deudores = cuentas
+        .filter((c) => !c.archivado && estadoDeSaldo(c.saldo) === "debe")
         .sort((a, b) => b.saldo - a.saldo);
       $("deudaTotal").textContent = deudores.length ? formatearMoneda(deudores.reduce((s, c) => s + c.saldo, 0)) : "";
       $("deudores").innerHTML = deudores.length
