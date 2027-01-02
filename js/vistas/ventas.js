@@ -142,7 +142,7 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
     const total = totalDe(actual);
     const n = cosas(actual);
     $("total").textContent = formatearMoneda(total);
-    $("cuantos").textContent = n ? `Total · ${n === 1 ? "1 cosa" : `${n} cosas`}` : "Total";
+    $("cuantos").innerHTML = n ? `Total <small>${n === 1 ? "1 cosa" : `${n} cosas`}</small>` : "Total";
     $("ticket").classList.toggle("vacia", !n);
     for (const id of ["btnCobrar", "btnCuenta", "btnEsperar", "btnVaciar"]) $(id).disabled = !n;
     if (!n) abrirDetalle(false);
