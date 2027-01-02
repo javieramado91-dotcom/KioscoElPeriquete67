@@ -85,7 +85,8 @@ firebase/             -> referencia histórica y rollback; no se carga en produc
 1. **Login** (`index.html` + `js/login.js`) — Supabase Auth, con recuperación de contraseña.
 2. **Inicio** — lo que entró hoy y en el mes, productos por vencer y accesos. En la PC, en lugar de
    los accesos: últimos 7 días y quién debe. La consulta de precios NO va acá (lo pidió Javier).
-3. **Ganancias** — carga diaria de lo que entró (1 registro por día, id = fecha).
+3. **Ganancias** — 1 registro por día (id = fecha) con lo que entró. Lo escribe la caja al cerrar. La carga a
+   mano ya no está en el menú (Javi, 1/1/2027): queda como enlace dentro de Caja, para días sin caja.
 4. **Stock** (`inventario`) — dos formas de cargar: **escaneando** (`components/alta-rapida.js`:
    escanear → una pantalla con lo que falte → guardar → siguiente) y **paso a paso** (asistente de
    8 pasos). Los datos se completan, si están, desde bases públicas gratuitas por código
@@ -105,8 +106,10 @@ firebase/             -> referencia histórica y rollback; no se carga en produc
      mucho 1000 filas por pedido, así que no hay que traer todos los movimientos para sumarlos.
    - El `id` del movimiento lo pone la pantalla: reintentar después de un corte no lo duplica.
    - **Caja:** lo fiado no es plata que entró; el pago sí. Los pagos viven solo en `movimientos` y la
-     caja los lee con `listarPagosEntre()`, sin copiarlos.
+     caja los lee de ahí en la base (`kiosco_private.caja_renglones`), sin copiarlos.
    - Necesita la migración `20270102030000`. Cálculos y pruebas: `js/utils/cuentas.js`, `tests/cuentas.test.js`.
+9. **Caja** (`caja`) — abrir a la mañana, anotar lo que paga cada cliente y cerrar a la noche. Al cerrar,
+   el total queda en `ganancias` del día en que se ABRIÓ. Ver "Caja" más abajo.
 
 **Lector de códigos** (`components/scanner.js`): usa el lector propio de Chrome en Android y, en los
 demás, la copia local de `js/vendor/`. Exige dos lecturas iguales y dígito de control válido. Si la
@@ -124,7 +127,18 @@ el recuadro amarillo `.consulta`.
 
 **Instalable:** `manifest.webmanifest` permite agregarlo a la pantalla de inicio del celular.
 
+### Caja diaria
+- Todo cambio va por las funciones `kiosco.caja_*` (rpc); la app no escribe `cajas` ni `caja_ingresos`.
+- Lo anotado se guarda primero en el equipo (`periquete:caja:cola` en localStorage) y se sube solo. Cada
+  anotación lleva su id: reintentar no duplica.
+- Una caja por día y una sola abierta. Antes de las 6 sigue valiendo la de ayer; después avisa que quedó abierta.
+- Los **pagos de cuentas corrientes** del día entran solos: se leen de `movimientos` (tipo `pago`), no se copian.
+  Lo fiado no suma: no entró plata.
+- Una ganancia cargada a mano no se pisa sin preguntar. Las que escribe la caja llevan `datos_origen.caja_id`.
+- El importe rechaza 8 cifras seguidas: la pistola nunca puede quedar como plata.
+
 ### Modelo de datos clave
+- **`cajas`**: fecha (única), abierta_en, cerrada_en, total. **`caja_ingresos`**: caja_id, monto, anotado_en, anulado_en.
 - **`productos`**: nombre, marca, detalle, precio, **cantidad** (stock, para futuro módulo de ventas),
   codigo_barras, rubro, **tiene_vencimiento** (bool), fecha_vencimiento, creado_por, fecha_creacion.
   (Modelo viejo `perecedero`/`tipo_vencimiento`/`clasificacion_*` quedó OBSOLETO; el código tiene

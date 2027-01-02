@@ -34,12 +34,14 @@ import { escaparHTML } from "./utils/html.js";
 // `barra`: lugar en la barra de abajo del celular (sin número, no aparece).
 const SECCIONES = {
   inicio: { titulo: "Inicio", icono: "inicio", barra: 1, cargar: () => import("./vistas/inicio.js") },
-  ganancias: { titulo: "Cargar ganancia", corto: "Cargar", icono: "ganancias", barra: 2, cargar: () => import("./vistas/ganancias.js") },
+  caja: { titulo: "Caja", icono: "caja", barra: 2, cargar: () => import("./vistas/caja.js") },
   precios: { titulo: "Precios", corto: "Escanear", icono: "escanear", barra: 3, cargar: () => import("./vistas/precios.js") },
   inventario: { titulo: "Stock", icono: "stock", barra: 4, cargar: () => import("./vistas/inventario.js") },
   cuentas: { titulo: "Cuentas corrientes", icono: "cuentas", cargar: () => import("./vistas/cuentas.js") },
   vencimientos: { titulo: "Vencimientos", icono: "vencimientos", cargar: () => import("./vistas/vencimientos.js") },
   estadisticas: { titulo: "Estadísticas", corto: "Resumen", icono: "estadisticas", barra: 5, cargar: () => import("./vistas/estadisticas.js") },
+  // Para un día en que no se usó la caja: se entra desde ahí, no está en el menú.
+  ganancias: { titulo: "Cargar un día a mano", dentroDe: "caja", cargar: () => import("./vistas/ganancias.js") },
 };
 
 const app = document.getElementById("app");
@@ -61,7 +63,7 @@ function enlace(id, clase) {
 }
 
 function dibujarMarco() {
-  const ids = Object.keys(SECCIONES);
+  const ids = Object.keys(SECCIONES).filter((id) => !SECCIONES[id].dentroDe);
   const deBarra = ids.filter((id) => SECCIONES[id].barra)
     .sort((a, b) => SECCIONES[a].barra - SECCIONES[b].barra);
   app.innerHTML = `
@@ -98,7 +100,7 @@ async function mostrar(id, { accion = null, arriba = true } = {}) {
   document.title = `${seccion.titulo} · El Periquete`;
   document.getElementById("titulo").textContent = seccion.titulo;
   app.querySelectorAll("[data-seccion]").forEach((a) => {
-    if (a.dataset.seccion === id) a.setAttribute("aria-current", "page");
+    if (a.dataset.seccion === (seccion.dentroDe || id)) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
 

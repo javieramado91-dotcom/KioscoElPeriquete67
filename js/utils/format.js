@@ -7,10 +7,9 @@
 // =============================================================
 
 /**
- * Devuelve la fecha de hoy en formato "YYYY-MM-DD" (horario local).
+ * Devuelve la fecha de hoy (o la de `d`) en formato "YYYY-MM-DD" (horario local).
  */
-export function hoyISO() {
-  const d = new Date();
+export function hoyISO(d = new Date()) {
   const offset = d.getTimezoneOffset() * 60000;
   return new Date(d - offset).toISOString().slice(0, 10);
 }

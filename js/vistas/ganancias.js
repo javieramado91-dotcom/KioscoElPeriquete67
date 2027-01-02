@@ -1,4 +1,4 @@
-// Cargar la ganancia del día. Pensada para que sea imposible perderse:
+// Cargar a mano el total de un día en que no se usó la caja:
 // día, monto con teclado numérico, una nota opcional y guardar.
 
 import { icono } from "../nucleo/iconos.js";
@@ -60,7 +60,10 @@ export function montar({ raiz, $, user, datos, senal }) {
   };
   function limpiar() {
     form.reset();
-    fecha.value = fecha.max = hoyISO(); // no se cargan días futuros
+    const ayer = new Date();
+    ayer.setDate(ayer.getDate() - 1);
+    fecha.max = hoyISO(); // no se cargan días futuros
+    fecha.value = hoyISO(ayer); // lo de hoy lo suma la caja
     mostrarFecha();
     $("montoPreview").textContent = "";
     mostrarError("");

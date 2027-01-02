@@ -42,9 +42,9 @@
       ]
     },
     {
-      "name": "Cargar ganancia",
-      "short_name": "Ganancia",
-      "url": "/pages/ganancias.html",
+      "name": "Caja",
+      "short_name": "Caja",
+      "url": "/pages/caja.html",
       "icons": [
         {
           "src": "/assets/icono-192.png",

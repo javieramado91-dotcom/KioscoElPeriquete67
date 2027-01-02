@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "check": "node scripts/check-syntax.mjs",
-    "test": "node --test tests/codigos.test.js tests/cuentas.test.js tests/api-config.test.js tests/kiosco-mapping.test.js tests/supabase-target.test.js tests/supabase-auth-cutover.test.js",
+    "test": "node --test tests/codigos.test.js tests/cuentas.test.js tests/caja.test.js tests/api-config.test.js tests/kiosco-mapping.test.js tests/supabase-target.test.js tests/supabase-auth-cutover.test.js",
     "firestore:export": "node scripts/export-firestore.mjs",
     "firestore:import": "node scripts/import-firestore-to-supabase.mjs",
     "firestore:rollback": "node scripts/rollback-to-firestore.mjs",

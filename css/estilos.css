@@ -294,6 +294,35 @@ button.fila:active { background: var(--fondo); }
 .guardado .cifra { font-size: 2.9rem; line-height: 1.1; }
 .guardado .btn { margin-top: 12px; }
 
+/* ---------- CAJA ---------- */
+.btn-anotar { background: var(--amarillo); color: var(--tinta); font-size: 1.3rem; min-height: 64px; }
+.btn-anotar:hover { background: #f2d500; }
+.caja-tablero { display: grid; gap: 14px; align-items: start; }
+.caja-puesto { display: grid; gap: 14px; min-width: 0; }
+.caja-hoy.caja-marcador { display: block; text-align: left; }
+.caja-marcador .cifra { font-size: clamp(3.2rem, 15vw, 4.6rem); line-height: 1; color: var(--amarillo); }
+.caja-anotar > label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 1.1rem; }
+.caja-importe { display: flex; gap: 8px; }
+.caja-importe .money-input { flex: 1; min-width: 0; }
+.caja-importe .money-input input { font-size: clamp(2.6rem, 12vw, 3.6rem); }
+.caja-importe .btn { width: 64px; padding: 0; font-size: 1.4rem; flex-shrink: 0; }
+.caja-pista { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; font-size: 1.05rem; font-weight: 600; color: var(--tinta-suave); }
+.caja-pista.bien { color: var(--verde); }
+.caja-pista.mal { color: var(--rojo-oscuro); }
+.caja-pista button, .caja-ultima button { min-height: 44px; padding: 0 8px; font-weight: 600; color: var(--tinta); text-decoration: underline; }
+.caja-anotado { min-width: 0; }
+.caja-anotado .subtitulo { margin-top: 6px; }
+.caja-anotado .btn { margin-top: 10px; }
+.caja-fila { min-height: 56px; }
+.caja-hora { color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+.caja-fila .cifra { font-size: 1.6rem; }
+.caja-fila.quitado .cifra { color: var(--tinta-suave); text-decoration: line-through; }
+.caja-lapiz { display: flex; color: var(--tinta-suave); }
+.caja-ultima { margin: 14px auto 0; text-align: center; }
+.caja-a-mano { margin-top: 24px; text-align: center; color: var(--tinta-suave); }
+.caja-a-mano a { display: inline-block; padding: 10px 4px; font-weight: 600; color: var(--tinta); text-decoration: underline; }
+.caja-explica { margin: 14px 0; font-size: 1.05rem; }
+.cuenta-saldo + .caja-explica { text-align: center; }
 /* ---------- PRECIOS ---------- */
 .vista-precios > .btn-grande { min-height: 68px; font-size: 1.22rem; margin-bottom: 14px; background: var(--amarillo); color: var(--tinta); }
 .vista-precios > .btn-grande .ico { width: 30px; height: 30px; }
@@ -591,6 +620,21 @@ button.fila:active { background: var(--fondo); }
   /* Cargar ganancia */
   .vista-ganancias { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hueco); align-items: start; }
   .formulario, .guardado { max-width: none; margin: 0; padding: 1.5rem; }
+
+  /* Caja */
+  .caja-tablero:has(.caja-anotado) { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--hueco); }
+  .caja-puesto { gap: var(--hueco); }
+  .caja-hoy.caja-marcador { padding: 1.2rem 1.5rem; }
+  .caja-marcador .cifra { font-size: 5.2rem; }
+  .caja-anotar { padding: 1.3rem 1.5rem 1.5rem; }
+  .caja-importe .money-input input { font-size: 4rem; }
+  .btn-anotar { min-height: 4.4rem; }
+  .caja-anotado { padding: 1rem 1.3rem; background: var(--papel); border-radius: var(--radio); }
+  .caja-anotado .subtitulo { margin-top: 0; }
+  .caja-anotado .lista { max-height: calc(100dvh - var(--alto-encabezado) - var(--margen) - 11rem); overflow-y: auto; }
+  .caja-anotado .fila { padding-left: 0; }
+  .vista-caja #cajaCuerpo > .guardado, .vista-caja #ultimaLista { max-width: 38rem; margin: 0 auto; }
+  .vista-caja #ultimaLista { margin-top: 1rem; }
 
   /* Vencimientos: una columna por urgencia */
   .vista-vencimientos .numeros { margin-bottom: var(--hueco); }

@@ -4,6 +4,7 @@
 
 import { icono } from "../nucleo/iconos.js";
 import { listarProductos } from "../services/productos.service.js";
+import { cajaEnInicio } from "../components/caja-hoy.js";
 import { listarGanancias } from "../services/ganancias.service.js";
 import { listarSaldos } from "../services/cuentas.service.js";
 import { ultimosDias } from "../components/ultimos-dias.js";
@@ -14,11 +15,11 @@ import { formatearMoneda, hoyISO, fechaFriendly, nombreMes } from "../utils/form
 import { escaparHTML } from "../utils/html.js";
 
 const ACCESOS = [
+  ["caja", "caja", "Caja"],
   ["precios", "escanear", "Consultar precios"],
   ["inventario", "stock", "Stock"],
   ["cuentas", "cuentas", "Cuentas corrientes"],
   ["vencimientos", "vencimientos", "Vencimientos"],
-  ["ganancias", "ganancias", "Cargar ganancia"],
   ["estadisticas", "estadisticas", "Estadísticas"],
 ];
 const MAXIMO_AVISOS = 5;
@@ -33,7 +34,7 @@ export function montar({ raiz, $, perfil, datos, senal }) {
     <section class="caja-hoy" id="cajaHoy">
       <div class="caja-hoy-dia"><span>Hoy entró</span><strong class="cifra" id="hoyMonto">—</strong></div>
       <div class="caja-hoy-mes"><span>En ${nombreMes(Number(hoy.slice(5, 7)) - 1).toLowerCase()}</span><strong class="cifra" id="mesMonto">—</strong></div>
-      <a href="ganancias.html" data-seccion="ganancias" class="btn btn-principal" id="btnCargarHoy" hidden>${icono("mas")} Cargar la ganancia de hoy</a>
+      <a href="caja.html" data-seccion="caja" class="btn btn-principal" id="btnCaja" hidden>${icono("caja")} Abrir la caja</a>
     </section>
 
     <section class="panel panel-dias solo-pc">
@@ -59,6 +60,8 @@ export function montar({ raiz, $, perfil, datos, senal }) {
         <a href="${id}.html" data-seccion="${id}">${icono(ico)}<span>${texto}</span></a>`).join("")}
     </nav>`;
 
+  const pintarCaja = cajaEnInicio({ tarjeta: $("cajaHoy"), monto: $("hoyMonto"), boton: $("btnCaja"), senal });
+
   alEstarEnPC(() => {
     return datos("saldos", listarSaldos, (cuentas) => {
       const deudores = cuentas
@@ -78,10 +81,11 @@ export function montar({ raiz, $, perfil, datos, senal }) {
     datos("ganancias", listarGanancias, (ganancias) => {
       const deHoy = ganancias.find((g) => g.fecha === hoy);
       const delMes = ganancias.filter((g) => g.fecha.startsWith(hoy.slice(0, 7)));
-      $("hoyMonto").textContent = deHoy ? formatearMoneda(deHoy.monto) : "Sin cargar";
+      $("hoyMonto").textContent = deHoy ? formatearMoneda(deHoy.monto) : "Todavía nada";
       $("mesMonto").textContent = formatearMoneda(delMes.reduce((s, g) => s + g.monto, 0));
       $("cajaHoy").classList.toggle("falta", !deHoy);
-      $("btnCargarHoy").hidden = Boolean(deHoy);
+      $("btnCaja").hidden = Boolean(deHoy);
+      pintarCaja();
       $("dias").innerHTML = ultimosDias(ganancias, 7);
     }),
     datos("productos", listarProductos, (productos) => {
