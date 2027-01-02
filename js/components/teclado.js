@@ -142,7 +142,7 @@ function calcularPeso(producto, accion, pesado = null) {
     if (id === "gramos") {
       const g = leerPeso(gramos);
       pesado = null;
-      if (!gramos) return { otros: { pesos: "" }, boton: accion };
+      if (!gramos) return { otros: { pesos: "" }, boton: accion, detalle: "Poné los gramos, el importe o los dos" };
       if (Number.isNaN(g)) return { otros: { pesos: "" }, boton: accion, error: "Escribí el peso así: 250 o 0,250" };
       const renglon = renglonDe(producto, g);
       if (!renglon.importe) return { otros: { pesos: "" }, boton: accion };
