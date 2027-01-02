@@ -332,24 +332,57 @@ button.fila:active { background: var(--fondo); }
 .rubro-opcion.sel, .venc-opcion.sel { background: var(--tinta); color: #fff; }
 
 /* ---------- CUENTAS ---------- */
-.cliente-avatar { width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; color: #fff; font: 600 1.4rem var(--cartel); }
-.detalle-cliente { display: flex; gap: 12px; min-width: 0; }
-.modal-detalle { height: 94dvh; }
-.cuenta-saldo { display: grid; justify-items: center; padding: 14px; border-radius: var(--radio); }
+.cliente-avatar { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; color: #fff; font: 600 1.4rem var(--cartel); }
+.cuentas-buscar { display: flex; gap: 8px; margin-bottom: 12px; }
+.cuentas-buscar .buscador { flex: 1; min-width: 0; }
+.cuentas-buscar input { min-height: 54px; font-size: 1.1rem; }
+.cuentas-buscar .btn { flex-shrink: 0; padding: 8px 14px; }
+.cuentas-orden { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+.cuentas-orden .chips { margin: 0; }
+.cuentas-orden select { flex: 1 0 9.5rem; max-width: 11rem; min-height: 40px; padding-top: 4px; padding-bottom: 4px; }
+.cuentas-lista .fila-texto strong { font-size: 1.1rem; }
+.cuentas-lista .fila { min-height: 68px; }
+.cuentas-lista .vacio .btn { margin-top: 14px; }
+
+/* En el celular la cuenta tapa la pantalla; en la PC va al lado de la lista. */
+.cuenta-panel { position: fixed; inset: 0; z-index: 50; display: none; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(28px + env(safe-area-inset-bottom)); background: var(--papel); }
+.cuenta-panel.abierta { display: block; }
+.cuenta-nadie { display: none; }
+.cuenta-quien {
+  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px;
+  margin: 0 -16px 12px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px 6px;
+  background: var(--papel); border-bottom: 1px solid var(--linea);
+}
+.cuenta-quien > div { min-width: 0; }
+.cuenta-quien h2 { font-size: 1.6rem; overflow-wrap: anywhere; }
+.cuenta-quien p:empty { display: none; }
+.cuenta-volver { color: var(--tinta); }
+.cuenta-volver .ico { width: 1.8rem; height: 1.8rem; rotate: 180deg; }
+.cuenta-saldo { display: grid; justify-items: center; padding: 14px; border-radius: var(--radio); text-align: center; }
 .cuenta-saldo.debe { background: var(--rojo-suave); color: var(--rojo-oscuro); }
 .cuenta-saldo.al-dia { background: var(--verde-suave); color: var(--verde); }
-.cuenta-saldo strong { font-size: 2.8rem; line-height: 1.05; }
-.detalle-acciones { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 12px 0; }
-.detalle-acciones button { display: grid; justify-items: center; gap: 4px; padding: 11px 2px; border-radius: var(--radio-chico); background: var(--fondo); font-size: 0.86rem; font-weight: 600; }
-.detalle-acciones button:hover { background: #e8e4e1; }
-.detalle-acciones .ico { width: 24px; height: 24px; }
-.mov-form { padding: 14px; margin-bottom: 10px; border-radius: var(--radio); box-shadow: inset 0 0 0 2px var(--tinta); }
-.mov-form h3 { font-size: 1.35rem; margin-bottom: 10px; }
-.modal-card .lista { margin: 0 -6px; }
-.modal-card .fila { padding-left: 6px; }
-.modal-card .subtitulo { margin-top: 20px; }
-.modal-card .subtitulo + .ayuda { margin: -6px 0 10px; }
-.modal-detalle > .modal-acciones { margin-top: 22px; }
+.cuenta-saldo strong { font-size: 3.2rem; line-height: 1.05; }
+.cuenta-saldo small { font-size: 0.92rem; }
+.cuenta-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.cuenta-botones .btn { min-height: 64px; font-size: 1.25rem; }
+
+.mov-form { margin-top: 12px; padding: 14px; border-radius: var(--radio); box-shadow: inset 0 0 0 2px var(--tinta); }
+.mov-form h3 { margin-bottom: 10px; font-size: 1.45rem; overflow-wrap: anywhere; }
+.mov-monto { display: flex; gap: 8px; }
+.mov-monto .money-input { flex: 1; min-width: 0; }
+.mov-monto .btn { width: 56px; padding: 0; background: var(--fondo); box-shadow: none; }
+.mov-monto .btn .ico { width: 1.7rem; height: 1.7rem; }
+.mov-queda { min-height: 1.5em; margin-top: 6px; }
+.mov-pago { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.mov-pago .btn { flex: 1 0 100%; }
+.mov-pago .chips { margin: 0; }
+.mov-datos { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.mov-datos > * { flex: 1 1 9.5rem; min-width: 0; }
+.mov-datos > :first-child { flex-grow: 3; }
+.mov-datos input[type="date"] { padding: 10px 8px; }
+.mov-otros { display: flex; gap: 10px; }
+.mov-otros > * { flex: 1; }
+
 .pizarra-add { display: flex; gap: 8px; margin-bottom: 10px; }
 .pizarra-add input { flex: 1; min-width: 0; }
 .pizarra-lista { display: grid; gap: 6px; }
@@ -358,6 +391,16 @@ button.fila:active { background: var(--fondo); }
 .nota .btn-icono { color: var(--ocre); }
 .nota.hecha { background: var(--fondo); color: var(--tinta-suave); }
 .nota.hecha span { text-decoration: line-through; }
+
+.cuenta-historial .subtitulo { margin-bottom: 2px; }
+.cuenta-historial .ayuda { margin-bottom: 6px; }
+.cuenta-historial .lista { margin: 0 -8px; }
+.cuenta-historial .fila { padding-left: 8px; padding-right: 8px; }
+.cuenta-historial .fila[aria-current] { background: var(--ocre-suave); }
+.cuenta-historial > .btn { width: 100%; margin-top: 10px; }
+.cuenta-pie { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--linea); }
+.cuenta-pie .btn-suave { flex: 1; white-space: nowrap; }
+.cuenta-pie .btn-borrar { flex: 1 0 100%; }
 
 /* ---------- ESTADÍSTICAS ---------- */
 .grafico { margin-bottom: 12px; padding: 16px 14px; }
@@ -461,11 +504,11 @@ button.fila:active { background: var(--fondo); }
 
   /* Botones y filtros en un solo renglón */
   .filtros { margin-bottom: 0; grid-template-columns: 1fr 14rem; gap: 10px; }
-  .vista-precios, .vista-inventario, .vista-cuentas { display: grid; grid-template-columns: 1fr auto; gap: var(--hueco) 10px; align-items: center; }
-  .vista-precios > *, .vista-inventario > *, .vista-cuentas > * { grid-column: 1 / -1; margin: 0; }
-  .vista-precios > .filtros, .vista-inventario > .filtros, .vista-cuentas > .filtros { grid-column: 1; }
-  .vista-precios > #btnCodigo, .vista-inventario > .acciones, .vista-cuentas > .acciones { grid-column: 2; grid-row: 1; width: auto; }
-  .vista-cuentas > .filtros, .vista-cuentas > .acciones, #ficha { grid-row: 2; }
+  .vista-precios, .vista-inventario { display: grid; grid-template-columns: 1fr auto; gap: var(--hueco) 10px; align-items: center; }
+  .vista-precios > *, .vista-inventario > * { grid-column: 1 / -1; margin: 0; }
+  .vista-precios > .filtros, .vista-inventario > .filtros { grid-column: 1; }
+  .vista-precios > #btnCodigo, .vista-inventario > .acciones { grid-column: 2; grid-row: 1; width: auto; }
+  #ficha { grid-row: 2; }
   .vista-precios > .filtros { grid-row: 1; }
   .vista-precios > .consulta { grid-column: 1 / -1; grid-template-columns: 1fr 14rem auto; padding: 1.1rem 1.3rem; }
   .consulta > h2 { font-size: 1.7rem; }
@@ -518,6 +561,33 @@ button.fila:active { background: var(--fondo); }
   .dia-hoy span { font-weight: 700; }
   .dia-hoy b { background: var(--rojo); }
 
+  /* Cuentas: la lista a la izquierda y la cuenta elegida al lado, siempre a la vista */
+  .vista-cuentas .numeros { margin-bottom: var(--hueco); }
+  .cuentas { display: grid; grid-template-columns: minmax(19.5rem, 2fr) 5fr; gap: var(--hueco); align-items: start; }
+  .cuentas-buscar input { min-height: 3.4rem; font-size: 1.15rem; }
+  .cuentas-lista .fila { min-height: 4.2rem; }
+  .cuentas-lista .fila[aria-current] { background: var(--ocre-suave); box-shadow: inset 5px 0 0 var(--rojo); }
+  .cuenta-panel, .cuenta-panel.abierta {
+    position: sticky; inset: var(--margen) auto auto; z-index: auto; display: block;
+    max-height: calc(100dvh - 2 * var(--margen)); padding: 1.1rem 1.3rem; border-radius: var(--radio);
+    container-type: inline-size;
+  }
+  .cuentas-lista .fila[aria-current] .estado { background: var(--papel); }
+  .cuenta-nadie { display: grid; justify-items: center; gap: 0.8rem; max-width: 24rem; margin: 0 auto; padding: 5rem 1rem; color: var(--tinta-suave); text-align: center; font-size: 1.1rem; }
+  .cuenta-nadie .ico { width: 3rem; height: 3rem; }
+  .cuenta-quien { position: static; margin: 0 0 1rem; padding: 0; border: none; }
+  .cuenta-volver { display: none; }
+  .cuenta-quien h2 { font-size: 1.9rem; }
+  .mov-monto .btn { width: 4rem; }
+  .cuenta-historial .subtitulo { margin-top: 1.5rem; }
+  @container (min-width: 38rem) {
+    .cuenta-dentro { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; align-items: start; }
+    .cuenta-quien, .cuenta-pie { grid-column: 1 / -1; }
+    .cuenta-historial .subtitulo { margin-top: 0; }
+    .cuenta-pie .btn { flex: 0 1 auto; }
+    .cuenta-pie .btn-borrar { margin-left: auto; }
+  }
+
   /* Cargar ganancia */
   .vista-ganancias { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hueco); align-items: start; }
   .formulario, .guardado { max-width: none; margin: 0; padding: 1.5rem; }
@@ -543,11 +613,6 @@ button.fila:active { background: var(--fondo); }
   .carga-rapida form > .message, .carga-rapida .modal-acciones { grid-column: 1 / -1; }
   .carga-rapida .modal-acciones { grid-template-columns: 2fr 1fr; }
   .carga-rapida .modal-acciones .btn { min-height: 3.3rem; }
-  .modal-detalle { max-width: 64rem; height: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.8rem; align-items: start; }
-  .modal-detalle > .modal-header, .modal-detalle > .modal-acciones { grid-column: 1 / -1; }
-  .modal-detalle > .modal-acciones { display: flex; justify-content: space-between; }
-  .detalle-historial .subtitulo { margin-top: 0; }
-  .detalle-historial .lista { max-height: 56vh; overflow-y: auto; }
   .pregunta { width: 27rem; }
   .login-card { width: 25rem; }
 }
