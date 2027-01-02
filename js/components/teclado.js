@@ -125,7 +125,7 @@ function pedirNumeros({ titulo, sub = "", campos, atajos = "", extra = "", calcu
   });
 }
 
-const GRAMOS = { id: "gramos", rotulo: "Gramos", tecla: "," };
+const GRAMOS = { id: "gramos", rotulo: "Peso <small>gramos</small>", tecla: "," };
 const PESOS = { id: "pesos", rotulo: "O por plata", signo: "$", tecla: "00" };
 
 /** Gramos ⇄ pesos de un producto por kilo. */
@@ -137,7 +137,7 @@ function calcularPeso(producto, accion) {
       if (Number.isNaN(g)) return { otros: { pesos: "" }, boton: accion, error: "Escribí el peso así: 250 o 0,250" };
       const renglon = renglonDe(producto, g);
       if (!renglon.importe) return { otros: { pesos: "" }, boton: accion };
-      return { otros: { pesos: montoEditable(renglon.importe) }, pista: textoPeso(g), boton: `${accion} ${formatearMoneda(renglon.importe)}`, resultado: renglon };
+      return { otros: { pesos: montoEditable(renglon.importe) }, pista: `Son ${textoPeso(g)}`, boton: `${accion} ${formatearMoneda(renglon.importe)}`, resultado: renglon };
     }
     const { monto, error } = leerImporte(pesos);
     const g = monto ? gramosPor(monto, producto.precio) : 0;

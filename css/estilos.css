@@ -398,7 +398,8 @@ kbd { padding: 1px 8px; border: 1.5px solid currentColor; border-radius: 5px; fo
 .teclado-campos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
 .teclado-campo > span:first-child { display: block; margin-bottom: 4px; font-weight: 600; }
 .teclado-campo.activo .money-input { outline: 3px solid var(--tinta); outline-offset: -1px; }
-.teclado-pista { min-height: 1.5em; margin: 6px 0; color: var(--tinta-suave); }
+.teclado-campo small { font-weight: 400; color: var(--tinta-suave); }
+.teclado-pista { min-height: 1.5em; margin: 6px 0; font-weight: 600; font-size: 1.1rem; }
 .teclado-pista.mal { color: var(--rojo-oscuro); }
 .teclas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; user-select: none; }
 .teclas button { min-height: 54px; border-radius: var(--radio-chico); background: var(--fondo); font: 600 1.7rem var(--cartel); }
