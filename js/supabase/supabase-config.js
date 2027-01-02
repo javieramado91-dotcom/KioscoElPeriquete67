@@ -23,6 +23,11 @@
   }
 }
 
+// Dentro de celular.html se comporta como un teléfono (táctil, con cámara).
+if (window.parent !== window) {
+  const real = window.matchMedia.bind(window);
+  window.matchMedia = (q) => (/hover: hover|pointer: fine/.test(q) ? real("not all") : /pointer: coarse/.test(q) ? real("all") : real(q));
+}
 const CLAVE = "periquete:demo:ventas1";
 const UID = "00000000-0000-4000-8000-000000000001";
 const usuario = { id: UID, email: "demo@ejemplo.com" };
