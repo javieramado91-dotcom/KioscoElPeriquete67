@@ -23,7 +23,7 @@ export const anchoTicket = () => (localStorage.getItem(CLAVE_ANCHO) === "80" ? 8
 export const elegirAncho = (mm) => localStorage.setItem(CLAVE_ANCHO, String(mm));
 
 const cuando = (iso) => new Date(iso).toLocaleString("es-AR", {
-  day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
+  day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
 }).replace(",", "");
 
 export const ticketHTML = (venta, cliente = "") => `
@@ -83,8 +83,10 @@ async function dibujarTicket(venta, cliente) {
     const escribir = (texto, x, y, lado = "left") => { c.textAlign = lado; if (dibuja) c.fillText(texto, x, y); };
     const raya = (y) => { if (dibuja) c.fillRect(BORDE, y, util, 2); };
     let y = 30;
-    if (dibuja) c.drawImage(logo, (ANCHO - 300) / 2, y, 300, 300);
-    y += 300 + 40;
+    // El logo es un círculo con aire arriba y abajo: se usa la franja del dibujo.
+    const { naturalWidth: w, naturalHeight: h } = logo;
+    if (dibuja) c.drawImage(logo, 0, h * 0.23, w, h * 0.5, (ANCHO - 400) / 2, y, 400, 200);
+    y += 200 + 50;
     letra(28);
     escribir(cuando(venta.hecha_en), BORDE, y);
     escribir(`Ticket ${codigoTicket(venta.id)}`, ANCHO - BORDE, y, "right");
