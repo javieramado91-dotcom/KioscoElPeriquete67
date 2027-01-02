@@ -58,12 +58,12 @@ export function sumarRenglon(renglones, nuevo) {
 
 export const totalDe = (renglones) => renglones.reduce((s, r) => s + centavos(r.importe), 0) / 100;
 
-/** "2 × $ 1.200" · "237 g a $ 12.000 el kilo" · "" si es uno solo. */
+/** "2 × $ 1.200" · "237 g a $ 12.000/kg" · "" si es uno solo. */
 export function textoCantidad({ por_peso, cantidad, precio, importe }) {
   if (por_peso) {
     // Por plata, los gramos salen de una cuenta: una diferencia de menos de un gramo no es un redondeo.
     const redondeado = importe != null && Math.abs(importe - importeDe({ por_peso, cantidad, precio })) > precio / 1000;
-    return `${textoPeso(cantidad)} a ${formatearMoneda(precio)} el kilo${redondeado ? ", redondeado" : ""}`;
+    return `${textoPeso(cantidad)} a ${formatearMoneda(precio)}/kg${redondeado ? ", redondeado" : ""}`;
   }
   return cantidad === 1 ? "" : `${cantidad} × ${formatearMoneda(precio)}`;
 }
