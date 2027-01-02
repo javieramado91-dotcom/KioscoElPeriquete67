@@ -96,8 +96,17 @@ firebase/             -> referencia histórica y rollback; no se carga en produc
    `precios.html?escanear=1`.
 6. **Vencimientos** — agrupa por estado y ordena por rubro, con filtro y resumen.
 7. **Estadísticas** — números, gráficos (Chart.js) y detalle de ganancias.
-8. **Cuentas Corrientes** — **fiado**: saldo por cliente, Fiar / Cobrar / Saldar / WhatsApp,
-   historial con saldo corriente y **pizarra** de anotaciones no monetarias.
+8. **Cuentas Corrientes** — **fiado**. En la PC se ven juntas la lista y la cuenta elegida; en el
+   celular la cuenta ocupa la pantalla. Fiar / Cobrar (efectivo o transferencia) con suma de varios
+   importes y aviso de cómo queda; se **corrige** tocando el renglón del historial y queda "antes $X";
+   saldo a favor; **pizarra** de anotaciones; WhatsApp con el mensaje listo (lo envía la persona).
+   Un cliente con historial se **archiva**, no se borra.
+   - Los saldos los suma la base (vista `kiosco.cuentas`, `listarSaldos()`): la API devuelve como
+     mucho 1000 filas por pedido, así que no hay que traer todos los movimientos para sumarlos.
+   - El `id` del movimiento lo pone la pantalla: reintentar después de un corte no lo duplica.
+   - **Caja:** lo fiado no es plata que entró; el pago sí. Los pagos viven solo en `movimientos` y la
+     caja los lee con `listarPagosEntre()`, sin copiarlos.
+   - Necesita la migración `20270102030000`. Cálculos y pruebas: `js/utils/cuentas.js`, `tests/cuentas.test.js`.
 
 **Lector de códigos** (`components/scanner.js`): usa el lector propio de Chrome en Android y, en los
 demás, la copia local de `js/vendor/`. Exige dos lecturas iguales y dígito de control válido. Si la
@@ -118,8 +127,9 @@ el anterior. Para pedir un código usar `leerCodigo()` de `components/lector.js`
   codigo_barras, rubro, **tiene_vencimiento** (bool), fecha_vencimiento, creado_por, fecha_creacion.
   (Modelo viejo `perecedero`/`tipo_vencimiento`/`clasificacion_*` quedó OBSOLETO; el código tiene
   compatibilidad para leer datos viejos.)
-- **`clientes`**: nombre, telefono, notas, creado_por, fecha_creacion.
-- **`movimientos`** (cuenta corriente): cliente_id, tipo (`cargo`|`pago`), monto, detalle, fecha, ...
+- **`clientes`**: nombre, telefono, notas, archivado, creado_por, fecha_creacion.
+- **`movimientos`** (cuenta corriente): cliente_id, tipo (`cargo`|`pago`), monto, detalle, fecha,
+  medio (`efectivo`|`transferencia`), corregido_en y monto_original (los pone la base), ...
 - **`notas`** (pizarra): cliente_id, texto, hecho (bool), ...
 - **Saldo** del cliente = Σ cargos − Σ pagos. Positivo = debe.
 
