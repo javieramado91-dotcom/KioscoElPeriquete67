@@ -42,6 +42,7 @@ const MAXIMO_RESULTADOS = 24;
 
 const hora = (iso) => new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false });
 const cosas = (renglones) => renglones.reduce((n, r) => n + (r.por_peso ? 1 : r.cantidad), 0);
+const rubroCorto = (r) => (r === "Frutas y verduras" ? "Verduras" : r.split(" y ")[0]);
 const ordenRubro = (p) => { const i = RUBROS.indexOf(p.rubro); return i < 0 ? RUBROS.length : i; };
 
 function leerGuardado() {
@@ -80,7 +81,7 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
             <button type="button" class="btn btn-grande btn-oscuro" id="btnImporte">$ Importe</button>`}
           <label class="buscador">${icono("buscar")}
             <input type="text" id="campo" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Producto, código o importe"
-              placeholder="${pistola ? "Pasá la pistola, o escribí un nombre o un importe" : "Buscar por nombre"}" /></label>
+              placeholder="${pistola ? "Pistola, nombre o importe" : "Buscar por nombre"}" /></label>
           ${pistola ? '<p class="venta-pista" id="pista"></p>' : ""}
         </form>
         <div class="chips venta-rubros" id="rubros" role="group" aria-label="Rubro"></div>
@@ -95,7 +96,7 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
         <div class="venta-pie">
           <button type="button" class="venta-total" id="btnDetalle" aria-expanded="false" aria-controls="renglones">
             <span id="cuantos">Total</span><strong class="cifra" id="total"></strong></button>
-          <p class="venta-vuelto" id="vuelto"></p>
+          <p class="venta-vuelto" id="vuelto" aria-label="Vuelto"></p>
           <button type="button" class="btn btn-grande btn-anotar" id="btnCobrar">Cobrar${pistola ? " <kbd>Enter</kbd>" : ""}</button>
           <div class="venta-otros">
             <button type="button" class="btn btn-suave" id="btnCuenta">${icono("persona")} A cuenta</button>
@@ -145,8 +146,8 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
     $("ticket").classList.toggle("vacia", !n);
     for (const id of ["btnCobrar", "btnCuenta", "btnEsperar", "btnVaciar"]) $(id).disabled = !n;
     if (!n) abrirDetalle(false);
-    $("vuelto").innerHTML = n ? vueltos(total).map(([con, vuelto]) =>
-      `<span>Con ${formatearMoneda(con)}, vuelto <b>${formatearMoneda(vuelto)}</b></span>`).join("") : "";
+    $("vuelto").innerHTML = n ? "<em>Vuelto</em>" + vueltos(total).map(([con, vuelto]) =>
+      `<span>Con ${formatearMoneda(con)}<b>${formatearMoneda(vuelto)}</b></span>`).join("") : "";
     // El último arriba: es el que se acaba de pasar.
     $("renglones").innerHTML = actual.map((r, i) => `
       <li class="venta-renglon" data-i="${i}">
@@ -195,7 +196,7 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
     if (!rubros.includes(rubro)) rubro = "todos";
     $("rubros").hidden = Boolean(encontrados) || rubros.length < 2;
     $("rubros").innerHTML = ["todos", ...rubros].map((r) => `
-      <button type="button" class="chip" data-rubro="${escaparHTML(r)}" aria-pressed="${r === rubro}">${r === "todos" ? "Todo" : escaparHTML(r)}</button>`).join("");
+      <button type="button" class="chip" data-rubro="${escaparHTML(r)}" aria-pressed="${r === rubro}">${r === "todos" ? "Todo" : escaparHTML(rubroCorto(r))}</button>`).join("");
 
     const lista = encontrados ?? sueltos.filter((p) => rubro === "todos" || p.rubro === rubro);
     $("grilla").innerHTML = lista.map((p, i) => `
@@ -300,9 +301,8 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
 
   alPasarPistola((codigo) => {
     if (hayCapa()) return avisar("Cerrá esta ventana y volvé a pasar el producto.", "error");
-    campo.value = "";
+    limpiarCampo();
     atenderCodigo(codigo);
-    pintarGrilla();
   }, senal);
 
   $("btnCamara")?.addEventListener("click", async () => {
