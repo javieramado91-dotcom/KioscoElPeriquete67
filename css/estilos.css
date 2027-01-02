@@ -349,10 +349,10 @@ kbd { padding: 1px 8px; border: 1.5px solid currentColor; border-radius: 5px; fo
 }
 
 /* En el celular el total queda siempre abajo y el detalle se abre hacia arriba. */
-.vista-ventas { padding-bottom: 190px; }
+.vista-ventas { padding-bottom: 150px; }
 .venta-ticket {
   position: fixed; inset: auto 0 calc(var(--alto-barra) + env(safe-area-inset-bottom)); z-index: 29;
-  display: flex; flex-direction: column; max-height: calc(100dvh - var(--alto-barra) - 70px); padding: 10px 16px;
+  display: flex; flex-direction: column; max-height: calc(100dvh - var(--alto-barra) - 70px); padding: 10px 16px 28px; /* abajo asoma el botón de escanear */
   background: var(--papel); border-top: 1px solid var(--linea); border-radius: 14px 14px 0 0; box-shadow: 0 -6px 20px rgba(26, 21, 19, 0.14);
 }
 .venta-ticket:not(.abierto) :is(.venta-renglones, .venta-vuelto, .venta-otros) { display: none; }
@@ -375,13 +375,15 @@ kbd { padding: 1px 8px; border: 1.5px solid currentColor; border-radius: 5px; fo
 .venta-renglon .cifra { font-size: 1.45rem; }
 .venta-cantidad { display: flex; gap: 4px; }
 .venta-cantidad button { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radio-chico); background: var(--fondo); }
-.venta-pie { display: grid; gap: 8px; }
-.venta-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; text-align: left; }
+.venta-pie { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 8px 10px; }
+.venta-vuelto, .venta-otros { grid-column: 1 / -1; }
+.venta-vuelto { order: -1; }
+.venta-total { padding-top: 6px; text-align: left; line-height: 1.1; }
 .venta-total span { color: var(--tinta-suave); }
 .venta-total small { font-size: 0.9rem; }
 .venta-total[aria-expanded="false"] span::after { content: " ver"; text-decoration: underline; }
 .venta-ticket.vacia .venta-total span::after { content: none; }
-.venta-total .cifra { font-size: 3rem; line-height: 1; }
+.venta-total .cifra { display: block; font-size: 2.6rem; line-height: 1.1; }
 .venta-vuelto { display: flex; align-items: center; gap: 14px; color: var(--tinta-suave); font-size: 0.85rem; line-height: 1.25; }
 .venta-vuelto em { font-style: normal; }
 .venta-vuelto span { flex: 1; }
@@ -781,10 +783,12 @@ button.precio-unidad { min-height: 44px; padding: 0 4px; text-decoration: underl
   .venta-ultimo strong { font-size: 1.15rem; }
   .venta-ultimo .cifra { font-size: 2.3rem; }
   .venta-renglon .cifra { font-size: 1.6rem; }
-  .venta-total { cursor: default; white-space: nowrap; }
+  .venta-pie { grid-template-columns: 1fr; }
+  .venta-vuelto { order: 0; }
+  .venta-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0; cursor: default; white-space: nowrap; }
   .venta-total small { display: block; }
   .venta-total[aria-expanded] span::after { content: none; }
-  .venta-total .cifra { font-size: 5rem; }
+  .venta-total .cifra { font-size: 5rem; line-height: 1; }
   .venta-vuelto { min-height: 2.9rem; }
   .venta-pie .btn-anotar { font-size: 1.6rem; }
   .ticket-vista .ticket { zoom: 1.3; }

@@ -203,7 +203,7 @@ export function montar({ raiz, $, user, datos, senal, accion }) {
       <button type="button" class="venta-boton${p.por_peso ? " por-peso" : ""}${encontrados && i === 0 ? " primero" : ""}" data-producto="${escaparHTML(p.id)}">
         <strong>${escaparHTML(p.nombre)}</strong>
         ${encontrados ? `<small>${escaparHTML([p.marca, p.detalle].filter(Boolean).join(" · "))}</small>` : ""}
-        <span><b class="cifra">${formatearMoneda(p.precio)}</b>${p.por_peso ? " el kilo" : ""}</span>
+        <span><b class="cifra">${formatearMoneda(p.precio)}</b>${p.por_peso ? " x kg" : ""}</span>
       </button>`).join("") || (encontrados
       ? '<p class="vacio">No hay ninguno con ese nombre. Para cobrarlo igual, escribí el importe.</p>'
       : `<div class="vacio venta-sin-botones"><p>Acá van a estar el pan, los fiambres, la verdura y todo lo que no tiene código, para cobrarlo de un toque.</p>
